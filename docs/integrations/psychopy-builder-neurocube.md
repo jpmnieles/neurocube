@@ -1,0 +1,156 @@
+# Neurocube PsychoPy Experiment Integration
+
+Use this guide after generating a Python experiment from PsychoPy Builder.
+Builder-generated files are not Neurocube-ready by default and may need these integration edits.
+
+## Module Naming
+
+Use an importable Python filename:
+
+```text
+erp_core_with_stim.py
+```
+
+Do not use hyphens in the filename. Neurocube imports experiments dynamically as:
+
+```python
+importlib.import_module("neurocube.exps.<experiment_module>")
+```
+
+## Required `main()` Entry Point
+
+Neurocube starts the experiment by calling `experiment.main()`. Add this wrapper near the end of the generated file, before the `if __name__ == '__main__':` block:
+
+```python
+def main(expInfo=expInfo):
+    expInfo = showExpInfoDlg(expInfo=expInfo)
+    thisExp = setupData(expInfo=expInfo)
+    logFile = setupLogging(filename=thisExp.dataFileName)
+    win = setupWindow(expInfo=expInfo)
+    setupDevices(expInfo=expInfo, thisExp=thisExp, win=win)
+    run(
+        expInfo=expInfo,
+        thisExp=thisExp,
+        win=win,
+        globalClock='float'
+    )
+    saveData(thisExp=thisExp)
+    quit(thisExp=thisExp, win=win)
+```
+
+Keep the normal script entry point as well so the file can still be run directly.
+
+## Fixed Display and Stimulus Sensor
+
+The experiment uses a fixed `1920x1080` PsychoPy window:
+
+```python
+_winSize = [1920, 1080]
+```
+
+For the 150x150 pixel stimulus/light-sensor rectangle at the lower-right display position, use this exact Builder component definition:
+
+```python
+stim_light_sensor = visual.Rect(
+    win=win, name='stim_light_sensor',
+    width=150, height=150,
+    ori=0.0,
+    pos=[959 - 75, -539 + 75],
+    draggable=False, anchor='center',
+    lineWidth=1.0,
+    colorSpace='rgb', lineColor='white', fillColor='white',
+    opacity=None, depth=-2.0, interpolate=True)
+```
+
+The rectangle must be included in the trial routine component list:
+
+```python
+components=[fixationTrial, stim_light_sensor, stim_text, key_resp]
+```
+
+It is displayed for the required duration using the normal PsychoPy frame loop. Keep its onset and stop timestamps in the experiment data.
+
+## LSL Marker Stream
+
+Initialize one irregular string marker stream in `run()`:
+
+```python
+from mne_lsl.lsl import StreamInfo, StreamOutlet
+
+info = StreamInfo(
+    name='PsychoPy_Markers',
+    stype='Markers',
+    n_channels=1,
+    sfreq=0.0,
+    dtype='string',
+    source_id='psychopy_trigger_stream'
+)
+outlet = StreamOutlet(info)
+```
+
+Neurocube expects the stream name `PsychoPy_Markers`.
+
+Send markers for:
+
+```python
+outlet.push_sample([block_marker])       # block start
+win.callOnFlip(outlet.push_sample, [myText])  # stimulus onset
+outlet.push_sample([key_name])            # first valid response
+outlet.push_sample(["Experiment_End"])   # experiment completion
+```
+
+Stimulus markers must use `win.callOnFlip(...)` so the marker is synchronized with the display refresh.
+
+## Trial Data
+
+Record at least these values for every trial:
+
+```python
+thisExp.addData('myText', myText)
+thisExp.addData('corrAns', corrAns)
+thisExp.addData('block_target', target_letter)
+thisExp.addData('block_number', blocks.thisN + 1)
+thisExp.addData('isi_duration', isi_dur)
+```
+
+Use explicit timing for the response window. Do not reference a missing Builder component such as `fixation_isi`:
+
+```python
+response_window_open = (
+    stim_onset_time is not None
+    and t < stim_onset_time + isi_dur
+)
+```
+
+## Neurocube Registration
+
+Add the module to `src/neurocube/exps/__init__.py`:
+
+```python
+from . import erp_core_with_stim
+```
+
+Add it to the experiment selector in `src/neurocube/views.py`:
+
+```python
+self.experiments = {
+    "ERP-CORE Active P3B Oddball Paradigm": "erp_core",
+    "ERP-CORE with Stimulus Sensor": "erp_core_with_stim",
+}
+```
+
+## Validation Checklist
+
+Before running from Neurocube:
+
+- Compile the generated file with `python -m py_compile`.
+- Confirm the file has a callable `main()` function.
+- Confirm the module name uses underscores, not hyphens.
+- Confirm `_winSize` is `[1920, 1080]`.
+- Confirm the sensor is `150x150` at `pos=[959 - 75, -539 + 75]`.
+- Confirm the LSL stream is named `PsychoPy_Markers`.
+- Confirm stimulus onset uses `win.callOnFlip(...)`.
+- Confirm `Experiment_End` is sent after the final block.
+- Start LabRecorder before starting the experiment when XDF capture is required.
+
+PsychoPy Builder may overwrite manual edits when regenerating the Python file, so reapply this checklist after every export.
