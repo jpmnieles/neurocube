@@ -219,6 +219,7 @@ class DevicePanel:
         self.recorder = view_elements.LabRecorderWidget()
         self.experiments = {
             "ERP-CORE Active P3B Oddball Paradigm": "erp_core",
+            "ERP-CORE with Stimulus Sensor": "erp_core_with_stim",
         }
         self.experiment = view_elements.ExperimentBlock(self.experiments)
 
