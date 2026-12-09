@@ -10,7 +10,8 @@ Apply the guide automatically and preserve its requirements:
 - Provide a callable `main()` entry point for Neurocube.
 - Preserve the Neurocube LSL stream name `PsychoPy_Markers` and marker timing conventions.
 - Preserve required trial data logging and frame-synchronized stimulus markers.
-- For fixed 1920x1080 experiments, use the documented 150x150 stimulus sensor geometry and position unless the user explicitly changes it.
+- Configure PsychoPy windows for the secondary monitor with `screen=1` unless the user explicitly changes the display assignment; PsychoPy uses zero-based screen indices.
+- For fixed 1920x1080 experiments, expose the light-sensor stimulus size as one editable pixel value (for example, `stim_light_sensor_size`) and use it for both width and height; derive its lower-right position from that value so resizing preserves the anchor.
 - Do not reintroduce references to missing Builder components such as `fixation_isi`.
 - Keep generated PsychoPy structure and timing behavior intact; make the smallest integration changes necessary.
 - After editing, validate Python syntax and report any unavailable PsychoPy, LSL, or display runtime dependencies.

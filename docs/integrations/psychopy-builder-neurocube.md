@@ -48,14 +48,36 @@ The experiment uses a fixed `1920x1080` PsychoPy window:
 _winSize = [1920, 1080]
 ```
 
-For the 150x150 pixel stimulus/light-sensor rectangle at the lower-right display position, use this exact Builder component definition:
+Open the experiment window on the secondary monitor:
+
+```python
+win = visual.Window(
+    size=_winSize, fullscr=_fullScr, screen=1,
+    ...
+)
+```
+
+PsychoPy uses zero-based screen indices, so `screen=1` selects the second
+display. This assumes the operating system reports the intended secondary
+monitor at index 1.
+
+Make the light-sensor stimulus size easy to adjust in one place. Define a
+single pixel-size value near the experiment settings, then use it for both
+dimensions and derive the lower-right position from it:
+
+```python
+stim_light_sensor_size = 120
+```
+
+For the fixed `1920x1080` display, use this component definition:
 
 ```python
 stim_light_sensor = visual.Rect(
     win=win, name='stim_light_sensor',
-    width=150, height=150,
+    width=stim_light_sensor_size, height=stim_light_sensor_size,
     ori=0.0,
-    pos=[959 - 75, -539 + 75],
+    pos=[959 - stim_light_sensor_size / 2,
+         -539 + stim_light_sensor_size / 2],
     draggable=False, anchor='center',
     lineWidth=1.0,
     colorSpace='rgb', lineColor='white', fillColor='white',

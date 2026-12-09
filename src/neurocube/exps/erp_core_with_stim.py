@@ -64,6 +64,8 @@ PILOTING = core.setPilotModeFromArgs()
 # start off with values from experiment settings
 _fullScr = True
 _winSize = [1024,768]
+# Adjust this value in pixels to match the physical light sensor size.
+stim_light_sensor_size = 120
 # if in pilot mode, apply overrides according to preferences
 if PILOTING:
     # force windowed mode
@@ -201,7 +203,7 @@ def setupWindow(expInfo=None, win=None):
     if win is None:
         # if not given a window to setup, make one
         win = visual.Window(
-            size=_winSize, fullscr=_fullScr, screen=0,
+            size=_winSize, fullscr=_fullScr, screen=1,
             winType='pyglet', allowGUI=False, allowStencil=False,
             monitor='testMonitor', color=[0,0,0], colorSpace='rgb',
             backgroundImage='', backgroundFit='none',
@@ -460,9 +462,9 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
         opacity=None, depth=-1.0, interpolate=True)
     stim_light_sensor = visual.Rect(
         win=win, name='stim_light_sensor',
-        width=150, height=150,
+        width=stim_light_sensor_size, height=stim_light_sensor_size,
         ori=0.0,
-        pos=[959 - 75, -539 + 75],
+        pos=[959 - stim_light_sensor_size / 2, -539 + stim_light_sensor_size / 2],
         draggable=False, anchor='center',
         lineWidth=1.0,
         colorSpace='rgb', lineColor='white', fillColor='white',
