@@ -9,9 +9,11 @@ Apply the guide automatically and preserve its requirements:
 - Keep experiment modules importable with underscore-based filenames.
 - Provide a callable `main()` entry point for Neurocube.
 - Preserve the Neurocube LSL stream name `PsychoPy_Markers` and marker timing conventions.
-- Preserve required trial data logging and frame-synchronized stimulus markers.
+- Preserve the generated trial structure and data logging; do not add a trial keyboard response, `corrAns`, response-window polling, or response markers when the Builder export has no trial response component.
+- Preserve frame-synchronized stimulus markers with `win.callOnFlip(...)`.
 - Configure PsychoPy windows for the secondary monitor with `screen=1` unless the user explicitly changes the display assignment; PsychoPy uses zero-based screen indices.
-- For fixed 1920x1080 experiments, expose the light-sensor stimulus size as one editable pixel value (for example, `stim_light_sensor_size`) and use it for both width and height; derive its lower-right position from that value so resizing preserves the anchor.
+- For fixed 1920x1080 experiments, expose the light-sensor size as one editable pixel value (for example, `stim_light_sensor_size`) and use it for both width and height. When `black_light_sensor_prepare`, `black_light_sensor_ready`, `black_light_sensor`, and `stim_light_sensor` are present, use the same size and derived lower-right position for all four: `pos=[960 - stim_light_sensor_size / 2, -540 + stim_light_sensor_size / 2]`.
+- Keep Builder-generated block-start keyboard controls such as `prepareBlock_key_resp` when they are part of the export, but do not invent trial response controls that are absent from the export.
 - Do not reintroduce references to missing Builder components such as `fixation_isi`.
 - Keep generated PsychoPy structure and timing behavior intact; make the smallest integration changes necessary.
 - After editing, validate Python syntax and report any unavailable PsychoPy, LSL, or display runtime dependencies.

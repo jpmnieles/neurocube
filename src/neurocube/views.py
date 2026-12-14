@@ -220,6 +220,7 @@ class DevicePanel:
         self.experiments = {
             "ERP-CORE Active P3B Oddball Paradigm": "erp_core",
             "ERP-CORE with Stimulus Sensor": "erp_core_with_stim",
+            "Neurocube ERP-CORE": "neurocube_erp_core",
         }
         self.experiment = view_elements.ExperimentBlock(self.experiments)
 

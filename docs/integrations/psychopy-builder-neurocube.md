@@ -61,33 +61,36 @@ PsychoPy uses zero-based screen indices, so `screen=1` selects the second
 display. This assumes the operating system reports the intended secondary
 monitor at index 1.
 
-Make the light-sensor stimulus size easy to adjust in one place. Define a
-single pixel-size value near the experiment settings, then use it for both
-dimensions and derive the lower-right position from it:
+Make the light-sensor size easy to adjust in one place. Define a single
+pixel-size value near the experiment settings, then use it for both dimensions
+and derive the lower-right position from it. The current Neurocube experiments
+use 150 pixels:
 
 ```python
-stim_light_sensor_size = 120
+stim_light_sensor_size = 150
 ```
 
-For the fixed `1920x1080` display, use this component definition:
+For the fixed `1920x1080` display, use this geometry for `stim_light_sensor`
+and any matching `black_light_sensor_prepare`, `black_light_sensor_ready`, and
+`black_light_sensor` components:
 
 ```python
 stim_light_sensor = visual.Rect(
     win=win, name='stim_light_sensor',
     width=stim_light_sensor_size, height=stim_light_sensor_size,
     ori=0.0,
-    pos=[959 - stim_light_sensor_size / 2,
-         -539 + stim_light_sensor_size / 2],
+        pos=[960 - stim_light_sensor_size / 2,
+            -540 + stim_light_sensor_size / 2],
     draggable=False, anchor='center',
     lineWidth=1.0,
     colorSpace='rgb', lineColor='white', fillColor='white',
     opacity=None, depth=-2.0, interpolate=True)
 ```
 
-The rectangle must be included in the trial routine component list:
+The stimulus rectangle must be included in the trial routine component list:
 
 ```python
-components=[fixationTrial, stim_light_sensor, stim_text, key_resp]
+components=[fixationTrial, black_light_sensor, stim_light_sensor, stim_text]
 ```
 
 It is displayed for the required duration using the normal PsychoPy frame loop. Keep its onset and stop timestamps in the experiment data.
@@ -117,7 +120,6 @@ Send markers for:
 ```python
 outlet.push_sample([block_marker])       # block start
 win.callOnFlip(outlet.push_sample, [myText])  # stimulus onset
-outlet.push_sample([key_name])            # first valid response
 outlet.push_sample(["Experiment_End"])   # experiment completion
 ```
 
@@ -125,23 +127,23 @@ Stimulus markers must use `win.callOnFlip(...)` so the marker is synchronized wi
 
 ## Trial Data
 
-Record at least these values for every trial:
+Record these values for every trial:
 
 ```python
 thisExp.addData('myText', myText)
-thisExp.addData('corrAns', corrAns)
 thisExp.addData('block_target', target_letter)
 thisExp.addData('block_number', blocks.thisN + 1)
 thisExp.addData('isi_duration', isi_dur)
 ```
 
-Use explicit timing for the response window. Do not reference a missing Builder component such as `fixation_isi`:
+This experiment has no trial keyboard response. Do not add `key_resp`,
+`corrAns`, response-window polling, response markers, or response data fields
+when those components are absent from the Builder export. Keep a generated
+block-start keyboard such as `prepareBlock_key_resp` when it is present. Do not
+reference a missing Builder component such as `fixation_isi`.
 
 ```python
-response_window_open = (
-    stim_onset_time is not None
-    and t < stim_onset_time + isi_dur
-)
+prepareBlock_key_resp = keyboard.Keyboard(deviceName='defaultKeyboard')
 ```
 
 ## Neurocube Registration
@@ -161,6 +163,9 @@ self.experiments = {
 }
 ```
 
+For `neurocube_erp_core.py`, register and select `neurocube_erp_core` using the
+same pattern as the existing experiment modules.
+
 ## Validation Checklist
 
 Before running from Neurocube:
@@ -169,10 +174,13 @@ Before running from Neurocube:
 - Confirm the file has a callable `main()` function.
 - Confirm the module name uses underscores, not hyphens.
 - Confirm `_winSize` is `[1920, 1080]`.
-- Confirm the sensor is `150x150` at `pos=[959 - 75, -539 + 75]`.
+- Confirm all present light-sensor components use `150x150` and
+    `pos=[960 - 75, -540 + 75]` through `stim_light_sensor_size`.
 - Confirm the LSL stream is named `PsychoPy_Markers`.
 - Confirm stimulus onset uses `win.callOnFlip(...)`.
 - Confirm `Experiment_End` is sent after the final block.
+- Confirm no trial keyboard response was invented when the Builder export has no
+    trial response component.
 - Start LabRecorder before starting the experiment when XDF capture is required.
 
 PsychoPy Builder may overwrite manual edits when regenerating the Python file, so reapply this checklist after every export.
