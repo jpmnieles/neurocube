@@ -64,10 +64,10 @@ monitor at index 1.
 Make the light-sensor size easy to adjust in one place. Define a single
 pixel-size value near the experiment settings, then use it for both dimensions
 and derive the lower-right position from it. The current Neurocube experiments
-use 150 pixels:
+use 120 pixels:
 
 ```python
-stim_light_sensor_size = 150
+stim_light_sensor_size = 120
 ```
 
 For the fixed `1920x1080` display, use this geometry for `stim_light_sensor`
@@ -174,8 +174,8 @@ Before running from Neurocube:
 - Confirm the file has a callable `main()` function.
 - Confirm the module name uses underscores, not hyphens.
 - Confirm `_winSize` is `[1920, 1080]`.
-- Confirm all present light-sensor components use `150x150` and
-    `pos=[960 - 75, -540 + 75]` through `stim_light_sensor_size`.
+- Confirm all present light-sensor components use `120x120` and
+    `pos=[960 - 60, -540 + 60]` through `stim_light_sensor_size`.
 - Confirm the LSL stream is named `PsychoPy_Markers`.
 - Confirm stimulus onset uses `win.callOnFlip(...)`.
 - Confirm `Experiment_End` is sent after the final block.

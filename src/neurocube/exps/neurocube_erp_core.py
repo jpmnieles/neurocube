@@ -64,7 +64,7 @@ PILOTING = core.setPilotModeFromArgs()
 # start off with values from experiment settings
 _fullScr = True
 _winSize = [1920, 1080]
-stim_light_sensor_size = 150
+stim_light_sensor_size = 120
 # if in pilot mode, apply overrides according to preferences
 if PILOTING:
     # force windowed mode
