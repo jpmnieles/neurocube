@@ -260,10 +260,10 @@ class ComboDisplayWidget:
 
     def activate(self):
         combo_tag = f"combo_{self.display_tag}"
-        if self.selected_value and not dpg.get_value(combo_tag):
-            self.dropdown_callback(
-                combo_tag, self.selected_value, self.display_tag
-            )
+        if self.selected_value:
+            chosen_child_tag = self.combo2widget_dict[self.selected_value]
+            if dpg.get_item_parent(chosen_child_tag) != self.display_tag:
+                self.dropdown_callback(combo_tag, self.selected_value, self.display_tag)
 
 
 class DynamicPlot:

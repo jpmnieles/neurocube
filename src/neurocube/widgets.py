@@ -649,6 +649,7 @@ class MarkerPlot:
 class GPIOMarkerPlot:
     D12_COLOR = (65, 165, 255, 255)
     D13_COLOR = (255, 145, 40, 255)
+    TIME_WINDOWS = ("5 sec", "10 sec", "20 sec")
 
     def __init__(self, tag, parent=0, height=0):
         self.tag = tag
@@ -664,8 +665,23 @@ class GPIOMarkerPlot:
             height=self.height,
             width=-1,
             parent=self.parent,
+            no_scrollbar=True,
         ):
-            dpg.add_text("GPIO Markers", tag=self.data_text)
+            with dpg.table(
+                header_row=False,
+                policy=dpg.mvTable_SizingFixedFit,
+                tag="gpio_marker_options_table",
+            ):
+                dpg.add_table_column(width_stretch=True)
+                dpg.add_table_column(width_fixed=True)
+                with dpg.table_row():
+                    dpg.add_text("GPIO Markers", tag=self.data_text)
+                    dpg.add_combo(
+                        items=self.TIME_WINDOWS,
+                        default_value="5 sec",
+                        tag="combo_gpio_marker_time_window",
+                        width=80,
+                    )
             dpg.bind_item_font(self.data_text, "dynamic_font_20")
 
             with dpg.plot(
@@ -723,6 +739,6 @@ class GPIOMarkerPlot:
                         self.D13_COLOR,
                         category=dpg.mvThemeCat_Plots,
                     )
-            dpg.bind_item_theme("gpio_digital_plot", "plot_theme")
+            dpg.bind_item_theme("gpio_digital_plot", "transparent_plot_theme")
             dpg.bind_item_theme("gpio_digital_d12_series", d12_theme)
             dpg.bind_item_theme("gpio_digital_d13_series", d13_theme)

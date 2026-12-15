@@ -21,6 +21,11 @@ GPIO_MARKER_COLORS = {
     "D12": [65, 165, 255, 255],
     "keypress": [255, 145, 40, 255],
 }
+GPIO_MARKER_TIME_WINDOWS = {
+    "5 sec": 5,
+    "10 sec": 10,
+    "20 sec": 20,
+}
 
 
 class UiPresenter:
@@ -333,6 +338,9 @@ class UiPresenter:
         if not dpg.does_item_exist("gpio_digital_plot"):
             return
 
+        window_label = dpg.get_value("combo_gpio_marker_time_window") or "5 sec"
+        window_time = GPIO_MARKER_TIME_WINDOWS[window_label]
+
         while True:
             try:
                 digital_values, timestamps = self.display_queues["GPIO_DIGITAL_TIME"].get_nowait()
@@ -348,7 +356,7 @@ class UiPresenter:
                 for value, timestamp in zip(digital_values, timestamps)
             )
 
-        history_start = window_start_time - 5
+        history_start = window_start_time - window_time
         self.gpio_digital_history = [
             sample
             for sample in self.gpio_digital_history
@@ -418,7 +426,7 @@ class UiPresenter:
         active_marker_lines = []
         for timestamp, marker_value, line_id, annotation_id in self.gpio_marker_lines:
             relative_timestamp = timestamp - window_start_time
-            if relative_timestamp < -5:
+            if relative_timestamp < -window_time:
                 for item_id in (line_id, annotation_id):
                     if dpg.does_item_exist(item_id):
                         dpg.delete_item(item_id)
@@ -437,7 +445,7 @@ class UiPresenter:
                 )
 
         self.gpio_marker_lines = active_marker_lines
-        dpg.set_axis_limits("gpio_digital_x_axis", -5, 0)
+        dpg.set_axis_limits("gpio_digital_x_axis", -window_time, 0)
 
     @staticmethod
     def _marker_color(marker_value):

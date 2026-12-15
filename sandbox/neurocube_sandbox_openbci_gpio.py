@@ -25,6 +25,8 @@ PSYCHOPY_PREFIX = "PSY_"
 GPIO_STREAM_NAME = "GPIO_Markers"
 GPIO_STREAM_TYPE = "Markers"
 GPIO_STREAM_SOURCE_ID = "openbci_gpio_markers"
+GPIO_DIGITAL_STREAM_NAME = "GPIO_Digital"
+GPIO_DIGITAL_STREAM_SOURCE_ID = "openbci_gpio_digital"
 D13_FALLING_MARKER = "keypress"
 MAX_DISPLAYED_MARKERS = 50
 
@@ -188,6 +190,19 @@ def create_gpio_marker_outlet() -> StreamOutlet:
         sfreq=0.0,
         dtype="string",
         source_id=GPIO_STREAM_SOURCE_ID,
+    )
+    return StreamOutlet(info)
+
+
+def create_gpio_digital_outlet(sampling_rate: int) -> StreamOutlet:
+    """Create an LSL outlet publishing the live D12 and D13 digital states."""
+    info = StreamInfo(
+        name=GPIO_DIGITAL_STREAM_NAME,
+        stype="GPIO",
+        n_channels=2,
+        sfreq=sampling_rate,
+        dtype="float32",
+        source_id=GPIO_DIGITAL_STREAM_SOURCE_ID,
     )
     return StreamOutlet(info)
 
@@ -368,6 +383,7 @@ def main() -> None:
 
     psychopy_inlet = PsychoPyLSLInlet(PSYCHOPY_STREAM_NAME)
     gpio_outlet = create_gpio_marker_outlet()
+    gpio_digital_outlet = create_gpio_digital_outlet(sampling_rate)
     psychopy_experiment = PsychoPyExperiment()
 
     def safe_reconfigure(config_fn) -> None:
@@ -650,6 +666,17 @@ def main() -> None:
 
                 # Detect hardware falling edges (HIGH -> LOW) sample-by-sample
                 new_is_digital = np.round(new_data[stop_byte_ch]).astype(np.int32) == STOP_BYTE_DIGITAL
+                for k in range(n_new):
+                    if new_is_digital[k]:
+                        gpio_digital_outlet.push_sample(
+                            [
+                                float(new_data[digital_pins["D12"], k] > 0.5),
+                                float(new_data[digital_pins["D13"], k] > 0.5),
+                            ]
+                        )
+                    else:
+                        gpio_digital_outlet.push_sample([0.0, 0.0])
+
                 for k in range(n_new):
                     if not new_is_digital[k]:
                         for pin in prev_pin_bits:

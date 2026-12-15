@@ -321,8 +321,8 @@ class PsychoPyTab:
                                             tag="exp_sec_display"):
                         
                         ## Display 2A
-                        with dpg.child_window(border=False, height=0, tag="exp_alpha_display"):
-                            self.alpha_select.build('PsychoPy Markers')
+                        with dpg.child_window(border=False, height=420, tag="exp_alpha_display"):
+                            self.alpha_select.build('GPIO Markers')
                         
                         ## Separator
                         dpg.add_spacer(height=5)
@@ -338,6 +338,8 @@ class PsychoPyTab:
 
     def activate(self):
         self.primary_select.activate()
+        self.alpha_select.selected_value = "GPIO Markers"
+        dpg.set_value("combo_exp_alpha_display", "GPIO Markers")
         self.alpha_select.activate()
         self.beta_select.activate()
 
