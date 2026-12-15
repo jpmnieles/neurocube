@@ -17,6 +17,10 @@ MARKER_COLORS = {
     "keypress": [0, 255, 255, 255],
     "block": [255, 0, 255, 255],
 }
+GPIO_MARKER_COLORS = {
+    "D12": [65, 165, 255, 255],
+    "keypress": [255, 145, 40, 255],
+}
 
 
 class UiPresenter:
@@ -45,6 +49,9 @@ class UiPresenter:
         self.is_recording = False
         self.is_streaming = True
         self.marker_lines = []
+        self.gpio_marker_lines = []
+        self.gpio_digital_history = []
+        self.latest_psychopy_marker = None
 
     def setup_callbacks(self):
         """Setup Model Callbacks"""
@@ -89,6 +96,7 @@ class UiPresenter:
             self.process_temp_time_series_widget(window_start_time)
             self.process_gsr_time_series_widget(window_start_time)
             self.process_marker_time_series_widget(window_start_time)
+            self.process_gpio_marker_time_series_widget(window_start_time)
 
             self.view.widgets.widgets["PBM_widget"].update_timer()
             self.view.device_panel.recorder.update_timer()
@@ -285,6 +293,7 @@ class UiPresenter:
                 break
 
             for marker_value, timestamp in zip(marker_values, timestamps):
+                self.latest_psychopy_marker = marker_value
                 marker_time = float(timestamp)
                 relative_time = marker_time - window_start_time
                 line_color = self._marker_color(marker_value)
@@ -316,6 +325,119 @@ class UiPresenter:
 
         self.marker_lines = active_lines
         dpg.set_axis_limits("marker_ch1_x_axis", -window_time, 0)
+
+    def process_gpio_marker_time_series_widget(self, window_start_time):
+        if not self.is_streaming:
+            return
+
+        if not dpg.does_item_exist("gpio_digital_plot"):
+            return
+
+        while True:
+            try:
+                digital_values, timestamps = self.display_queues["GPIO_DIGITAL_TIME"].get_nowait()
+            except queue.Empty:
+                break
+
+            self.gpio_digital_history.extend(
+                (
+                    float(timestamp),
+                    float(value[0]),
+                    float(value[1]),
+                )
+                for value, timestamp in zip(digital_values, timestamps)
+            )
+
+        history_start = window_start_time - 5
+        self.gpio_digital_history = [
+            sample
+            for sample in self.gpio_digital_history
+            if sample[0] >= history_start
+        ]
+        relative_timestamps = [
+            timestamp - window_start_time
+            for timestamp, _, _ in self.gpio_digital_history
+        ]
+        d12_values = [d12 + 1.5 for _, d12, _ in self.gpio_digital_history]
+        d13_values = [d13 for _, _, d13 in self.gpio_digital_history]
+        if relative_timestamps:
+            dpg.set_value(
+                "gpio_digital_d12_series",
+                [relative_timestamps, d12_values],
+            )
+            dpg.set_value(
+                "gpio_digital_d13_series",
+                [relative_timestamps, d13_values],
+            )
+
+        while True:
+            try:
+                marker_values, timestamps = self.display_queues["GPIO_MARKER_TIME"].get_nowait()
+            except queue.Empty:
+                break
+
+            for marker_value, timestamp in zip(marker_values, timestamps):
+                relative_time = float(timestamp) - window_start_time
+                display_marker = marker_value
+                if marker_value == "D12":
+                    display_marker = self.latest_psychopy_marker or "D12"
+                    if display_marker.upper().startswith("PSY_"):
+                        display_marker = display_marker[4:] or "D12"
+                elif marker_value == "keypress":
+                    display_marker = "Keypress"
+                line_color = GPIO_MARKER_COLORS.get(
+                    marker_value,
+                    GPIO_MARKER_COLORS["keypress"],
+                )
+                line_id = dpg.add_drag_line(
+                    label="",
+                    default_value=relative_time,
+                    color=line_color,
+                    vertical=True,
+                    parent="gpio_digital_plot",
+                )
+                annotation_id = dpg.add_plot_annotation(
+                    label=display_marker,
+                    default_value=(
+                        relative_time,
+                        2.65 if marker_value == "D12" else 0.15,
+                    ),
+                    offset=(8, 0),
+                    color=line_color,
+                    clamped=False,
+                    parent="gpio_digital_plot",
+                )
+                self.gpio_marker_lines.append(
+                    (float(timestamp), marker_value, line_id, annotation_id)
+                )
+                dpg.set_value(
+                    "GPIO_Marker_widget_data_text",
+                    f"GPIO Marker: {display_marker}",
+                )
+
+        active_marker_lines = []
+        for timestamp, marker_value, line_id, annotation_id in self.gpio_marker_lines:
+            relative_timestamp = timestamp - window_start_time
+            if relative_timestamp < -5:
+                for item_id in (line_id, annotation_id):
+                    if dpg.does_item_exist(item_id):
+                        dpg.delete_item(item_id)
+                continue
+            if dpg.does_item_exist(line_id):
+                dpg.set_value(line_id, relative_timestamp)
+                dpg.set_value(
+                    annotation_id,
+                    [
+                        relative_timestamp,
+                        2.65 if marker_value == "D12" else 0.15,
+                    ],
+                )
+                active_marker_lines.append(
+                    (timestamp, marker_value, line_id, annotation_id)
+                )
+
+        self.gpio_marker_lines = active_marker_lines
+        dpg.set_axis_limits("gpio_digital_x_axis", -5, 0)
 
     @staticmethod
     def _marker_color(marker_value):
@@ -543,6 +665,12 @@ class UiPresenter:
         self.ctrl_queues['PPG_INLET'].put(CtrlMsg(target="PPG", action=action).model_dump())
         self.ctrl_queues['ANC_INLET'].put(CtrlMsg(target="Multi", action=action).model_dump())
         self.ctrl_queues['MARKER_INLET'].put(CtrlMsg(target="Markers", action=action).model_dump())
+        self.ctrl_queues['GPIO_MARKER_INLET'].put(
+            CtrlMsg(target="GPIO_Markers", action=action).model_dump()
+        )
+        self.ctrl_queues['GPIO_DIGITAL_INLET'].put(
+            CtrlMsg(target="GPIO_Digital", action=action).model_dump()
+        )
 
     def btn_recorder_toggle_cb(self):
         if self.is_recording:

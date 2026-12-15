@@ -24,6 +24,7 @@ class WidgetManager:
             "Temp_widget": TempPlot("Temp_widget", parent="hidden_stage"),
             "GSR_widget": GSRPlot("GSR_widget", parent="hidden_stage"),
             "Marker_widget": MarkerPlot("Marker_widget", parent="hidden_stage"),
+            "GPIO_Marker_widget": GPIOMarkerPlot("GPIO_Marker_widget", parent="hidden_stage"),
             "ERP_widget": ERPPlot(
                 "ERP_widget",
                 parent="hidden_stage",
@@ -586,36 +587,142 @@ class MarkerPlot:
         "20 sec": 20,
     }
 
-    def __init__(self, tag, parent=0, height=0):
+    def __init__(
+        self,
+        tag,
+        parent=0,
+        height=0,
+        channel_type="marker",
+        marker_label="Marker",
+    ):
         self.tag = tag
         self.height = height
         self.parent = parent
+        self.channel_type = channel_type
+        self.marker_label = marker_label
         self.data_text = f"{tag}_data_text"
-        self.marker_plot = view_elements.MarkerChannelPlot("marker")
+        self.options_tag = f"{tag}_options_table"
+        self.combo_tag = f"combo_{channel_type}_time_window"
+        self.marker_plot = view_elements.MarkerChannelPlot(channel_type)
         self.build()
 
     def build(self):
         with dpg.child_window(tag=self.tag, border=True, height=self.height, width=-1, parent=self.parent):
-            with dpg.table(header_row=False, policy=dpg.mvTable_SizingFixedFit, tag="marker_options_table"):
+            with dpg.table(
+                header_row=False,
+                policy=dpg.mvTable_SizingFixedFit,
+                tag=self.options_tag,
+            ):
                 dpg.add_table_column(width_stretch=True)
                 dpg.add_table_column(width_fixed=True)
                 dpg.add_table_column(width_fixed=True)
                 with dpg.table_row():
-                    dpg.add_text("Marker: None", tag=self.data_text)
+                    dpg.add_text(f"{self.marker_label}: None", tag=self.data_text)
                     dpg.add_spacer(height=1)
-                    dpg.add_combo(items=list(self.combo2twindow_dict),
-                                  default_value="5 sec", tag="combo_marker_time_window", width=80,
-                                  callback=self.time_window_callback)
+                    dpg.add_combo(
+                        items=list(self.combo2twindow_dict),
+                        default_value="5 sec",
+                        tag=self.combo_tag,
+                        width=80,
+                        callback=self.time_window_callback,
+                    )
                     font_size = 20
                     dpg.bind_item_font(self.data_text, f"dynamic_font_{font_size}")
 
             dpg.add_spacer(height=1)
-            with dpg.child_window(border=False, tag="marker_plots_parent", height=-45, no_scrollbar=True):
+            with dpg.child_window(
+                border=False,
+                tag=f"{self.tag}_plots_parent",
+                height=-45,
+                no_scrollbar=True,
+            ):
                 self.marker_plot.build(channel_num=1, height=-1)
-            view_elements.AxisOnlyPlot("marker").build()
+            view_elements.AxisOnlyPlot(self.channel_type).build()
             self.time_window_callback(None, "5 sec", None)
 
     def time_window_callback(self, sender, app_data, user_data):
         window_time = self.combo2twindow_dict[app_data]
-        dpg.set_axis_limits("marker_ch1_x_axis", -window_time, 0)
-        dpg.set_axis_limits("marker_static_x_axis", -window_time, 0)
+        dpg.set_axis_limits(f"{self.channel_type}_ch1_x_axis", -window_time, 0)
+        dpg.set_axis_limits(f"{self.channel_type}_static_x_axis", -window_time, 0)
+
+
+class GPIOMarkerPlot:
+    D12_COLOR = (65, 165, 255, 255)
+    D13_COLOR = (255, 145, 40, 255)
+
+    def __init__(self, tag, parent=0, height=0):
+        self.tag = tag
+        self.parent = parent
+        self.height = height
+        self.data_text = f"{tag}_data_text"
+        self.build()
+
+    def build(self):
+        with dpg.child_window(
+            tag=self.tag,
+            border=True,
+            height=self.height,
+            width=-1,
+            parent=self.parent,
+        ):
+            dpg.add_text("GPIO Markers", tag=self.data_text)
+            dpg.bind_item_font(self.data_text, "dynamic_font_20")
+
+            with dpg.plot(
+                label="",
+                height=-1,
+                width=-1,
+                tag="gpio_digital_plot",
+            ):
+                dpg.add_plot_legend()
+                dpg.add_plot_axis(
+                    dpg.mvXAxis,
+                    label="Time (s)",
+                    tag="gpio_digital_x_axis",
+                )
+                dpg.set_axis_limits("gpio_digital_x_axis", -5, 0)
+                with dpg.plot_axis(
+                    dpg.mvYAxis,
+                    label="State",
+                    tag="gpio_digital_y_axis",
+                ):
+                    dpg.set_axis_limits("gpio_digital_y_axis", -0.3, 2.8)
+                    dpg.set_axis_ticks(
+                        "gpio_digital_y_axis",
+                        (
+                            ("D13: 0", 0.0),
+                            ("D13: 1", 1.0),
+                            ("D12: 0", 1.5),
+                            ("D12: 1", 2.5),
+                        ),
+                    )
+                    dpg.add_line_series(
+                        [],
+                        [],
+                        label="D12: Light Sensor",
+                        tag="gpio_digital_d12_series",
+                    )
+                    dpg.add_line_series(
+                        [],
+                        [],
+                        label="D13: Key Press",
+                        tag="gpio_digital_d13_series",
+                    )
+
+            with dpg.theme() as d12_theme:
+                with dpg.theme_component(dpg.mvLineSeries):
+                    dpg.add_theme_color(
+                        dpg.mvPlotCol_Line,
+                        self.D12_COLOR,
+                        category=dpg.mvThemeCat_Plots,
+                    )
+            with dpg.theme() as d13_theme:
+                with dpg.theme_component(dpg.mvLineSeries):
+                    dpg.add_theme_color(
+                        dpg.mvPlotCol_Line,
+                        self.D13_COLOR,
+                        category=dpg.mvThemeCat_Plots,
+                    )
+            dpg.bind_item_theme("gpio_digital_plot", "plot_theme")
+            dpg.bind_item_theme("gpio_digital_d12_series", d12_theme)
+            dpg.bind_item_theme("gpio_digital_d13_series", d13_theme)

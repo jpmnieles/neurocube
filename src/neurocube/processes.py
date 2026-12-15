@@ -14,6 +14,9 @@ from typing import Literal
 from pydantic import BaseModel
 
 
+STOP_BYTE_DIGITAL = 193
+
+
 class CmdMsg(BaseModel):
     target: Literal["EEG", "EMOTIBIT"]
     action: Literal["OPEN_DEVICE", "CLOSE_DEVICE",
@@ -71,12 +74,14 @@ def eeg_process(cmd_queue: mp.Queue, status_queue: mp.Queue, is_demo):
             SAMPLING_RATE = BoardShim.get_sampling_rate(BOARD_ID)
             EEG_CHANNELS = BoardShim.get_eeg_channels(BOARD_ID)
             NUM_EEG_CH = len(EEG_CHANNELS)
+            OTHER_CHANNELS = BoardShim.get_other_channels(BOARD_ID)
 
         else:
             BOARD_ID = BoardIds.SYNTHETIC_BOARD.value
             SAMPLING_RATE = BoardShim.get_sampling_rate(BOARD_ID)
             EEG_CHANNELS = BoardShim.get_eeg_channels(BOARD_ID)
             NUM_EEG_CH = len(EEG_CHANNELS)
+            OTHER_CHANNELS = []
                                             
         # Initialization
         CHUNK_SIZE = 2
@@ -90,6 +95,52 @@ def eeg_process(cmd_queue: mp.Queue, status_queue: mp.Queue, is_demo):
         )
         info_eeg.set_channel_names([f"EEG_{channel_num + 1}" for channel_num in range(NUM_EEG_CH)])
         outlet_stream = StreamOutlet(info_eeg)
+        gpio_outlet = None
+        gpio_marker_outlet = None
+        if OTHER_CHANNELS:
+            info_gpio = StreamInfo(
+                "GPIO_Digital",
+                "GPIO",
+                2,
+                SAMPLING_RATE,
+                "float32",
+                source_id="neurocube_gpio_digital",
+            )
+            info_gpio.set_channel_names(["D12", "D13"])
+            gpio_outlet = StreamOutlet(info_gpio)
+            info_gpio_markers = StreamInfo(
+                "GPIO_Markers",
+                "Markers",
+                1,
+                0.0,
+                "string",
+                source_id="neurocube_gpio_markers",
+            )
+            gpio_marker_outlet = StreamOutlet(info_gpio_markers)
+        previous_gpio_bits = [None, None]
+
+        def configure_digital_mode() -> None:
+            if not OTHER_CHANNELS:
+                return
+            board.config_board("/0")
+            time.sleep(0.25)
+            board.config_board("/3")
+            time.sleep(0.25)
+
+        def verify_digital_mode(timeout_s: float = 1.5) -> tuple[bool, int | None]:
+            if not OTHER_CHANNELS:
+                return True, None
+            deadline = time.time() + timeout_s
+            last_seen = None
+            stop_byte_channel = OTHER_CHANNELS[0]
+            while time.time() < deadline:
+                sample = board.get_current_board_data(10)
+                if sample.shape[1] > 0:
+                    last_seen = int(round(sample[stop_byte_channel, -1]))
+                    if last_seen == STOP_BYTE_DIGITAL:
+                        return True, last_seen
+                time.sleep(0.05)
+            return False, last_seen
         
         while True:
             try:
@@ -109,8 +160,9 @@ def eeg_process(cmd_queue: mp.Queue, status_queue: mp.Queue, is_demo):
 
                     if not board.is_prepared():
                         board.prepare_session()
+                        configure_digital_mode()
                         status_queue.put(StatusMpMsg(source=process_id,
-                                                     message= "OpenBCI device successfully opened",
+                                                     message="OpenBCI device opened in digital read mode",
                                                      state=action).model_dump())
                 
                 elif action == "CLOSE_DEVICE":
@@ -122,12 +174,44 @@ def eeg_process(cmd_queue: mp.Queue, status_queue: mp.Queue, is_demo):
                                                  state=action).model_dump())
                 
                 elif action == "START_STREAM":
+                    configure_digital_mode()
                     board.start_stream()
                     is_streaming = True
                     in_impedance_mode = False
-                    status_queue.put(StatusMpMsg(source=process_id, 
-                                                 message= "OpenBCI device started streaming raw data",
-                                                 state=action).model_dump())
+                    digital_ok, seen_byte = verify_digital_mode()
+                    if not digital_ok and OTHER_CHANNELS:
+                        board.stop_stream()
+                        configure_digital_mode()
+                        board.start_stream()
+                        digital_ok, seen_byte = verify_digital_mode()
+
+                    if digital_ok:
+                        board.get_board_data()
+                        status_message = (
+                            "OpenBCI device started in digital read mode "
+                            f"(stop byte {STOP_BYTE_DIGITAL} / 0xC1)"
+                        )
+                        status_queue.put(
+                            StatusMpMsg(
+                                source=process_id,
+                                message=status_message,
+                                state=action,
+                            ).model_dump()
+                        )
+                    else:
+                        is_streaming = False
+                        board.stop_stream()
+                        status_queue.put(
+                            StatusMpMsg(
+                                source=process_id,
+                                message=(
+                                    "Unable to confirm digital read mode: "
+                                    f"expected stop byte {STOP_BYTE_DIGITAL} / 0xC1, "
+                                    f"saw {seen_byte}"
+                                ),
+                                state="ERROR",
+                            ).model_dump()
+                        )
                 
                 elif action == "STOP_STREAM":
                     board.stop_stream()
@@ -179,6 +263,33 @@ def eeg_process(cmd_queue: mp.Queue, status_queue: mp.Queue, is_demo):
                     data = board.get_board_data()  # Get data from Brainflow hardware. With flushing (destructive read)
                     eeg_data = np.ascontiguousarray(data[EEG_CHANNELS].T.astype(np.float32, copy=False))
                     outlet_stream.push_chunk(eeg_data)  # Pushing Chunk Size Data to LSL Network
+                    if gpio_outlet is not None:
+                        digital_mask = (
+                            np.round(data[OTHER_CHANNELS[0]]).astype(np.int32)
+                            == STOP_BYTE_DIGITAL
+                        )
+                        gpio_data = np.column_stack(
+                            (
+                                np.where(digital_mask, data[OTHER_CHANNELS[2]] > 0.5, False),
+                                np.where(digital_mask, data[OTHER_CHANNELS[3]] > 0.5, False),
+                            )
+                        ).astype(np.float32)
+                        gpio_outlet.push_chunk(gpio_data)
+                        for sample_index, is_digital in enumerate(digital_mask):
+                            if not is_digital:
+                                previous_gpio_bits = [None, None]
+                                continue
+
+                            current_gpio_bits = [
+                                int(data[OTHER_CHANNELS[2], sample_index] > 0.5),
+                                int(data[OTHER_CHANNELS[3], sample_index] > 0.5),
+                            ]
+                            if gpio_marker_outlet is not None:
+                                if previous_gpio_bits[0] == 1 and current_gpio_bits[0] == 0:
+                                    gpio_marker_outlet.push_sample(["D12"])
+                                if previous_gpio_bits[1] == 1 and current_gpio_bits[1] == 0:
+                                    gpio_marker_outlet.push_sample(["keypress"])
+                            previous_gpio_bits = current_gpio_bits
             
             elif in_impedance_mode:   
                 in_impedance_mode = False  # Trigger only impedance mode one-time
@@ -193,6 +304,10 @@ def eeg_process(cmd_queue: mp.Queue, status_queue: mp.Queue, is_demo):
     
     finally:
         del outlet_stream
+        if gpio_outlet is not None:
+            del gpio_outlet
+        if gpio_marker_outlet is not None:
+            del gpio_marker_outlet
         if is_streaming:
             board.stop_stream()
         try:
@@ -264,7 +379,7 @@ def emotibit_process(cmd_queue: mp.Queue, status_queue: mp.Queue, is_demo):
                     
                     if not is_demo:
                         params = BrainFlowInputParams()
-                        params.ip_address = "192.168.181.213"  # IP Address is Varying
+                        params.ip_address = "192.168.160.202"  # IP Address is Varying
                         params.ip_port = 3133
                         board = BoardShim(BOARD_ID, params)
                     else:

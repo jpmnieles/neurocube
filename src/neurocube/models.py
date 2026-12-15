@@ -45,7 +45,8 @@ class ModelManager:
             data_root=self.base_dir/"data",
             executable_path=self.base_dir/"bin"/"LabRecorder-1.17.0-noble_amd64"/"bin"/"LabRecorderCLI",
             stream_args=[{"name": "EEG_Board"}, {"name": "EMOTIBIT_PPG"},
-                         {"name": "EMOTIBIT_ANC"}, {"name": "PsychoPy_Markers"}]
+                         {"name": "EMOTIBIT_ANC"}, {"name": "PsychoPy_Markers"},
+                         {"name": "GPIO_Markers"}]
         )
         
         # Control Queues
@@ -54,6 +55,8 @@ class ModelManager:
             "PPG_INLET": queue.Queue(),
             "ANC_INLET": queue.Queue(),
             "MARKER_INLET": queue.Queue(),
+            "GPIO_MARKER_INLET": queue.Queue(),
+            "GPIO_DIGITAL_INLET": queue.Queue(),
             "RECORDER": queue.Queue(),
             "ERP": queue.Queue()
         }
@@ -71,7 +74,9 @@ class ModelManager:
             "PPG_TIME": queue.Queue(maxsize=1),
             "TEMP_TIME": queue.Queue(maxsize=1),
             "GSR_TIME": queue.Queue(maxsize=1),
-            "MARKER_TIME": queue.Queue()
+            "MARKER_TIME": queue.Queue(),
+            "GPIO_MARKER_TIME": queue.Queue(),
+            "GPIO_DIGITAL_TIME": queue.Queue(maxsize=1),
         }
 
         # Aggregator Queue
@@ -86,6 +91,8 @@ class ModelManager:
             "PPG": threading.Thread(target=self.ppg_inlet_worker, daemon=True),
             "ANC": threading.Thread(target=self.anc_inlet_worker, daemon=True),
             "MARKER": threading.Thread(target=self.marker_inlet_worker, daemon=True),
+            "GPIO_MARKER": threading.Thread(target=self.gpio_marker_inlet_worker, daemon=True),
+            "GPIO_DIGITAL": threading.Thread(target=self.gpio_digital_inlet_worker, daemon=True),
             "RECORDER": threading.Thread(target=self.recorder_worker, daemon=True),
             "ERP": threading.Thread(target=self.erp_worker, daemon=True)
         }
@@ -491,7 +498,95 @@ class ModelManager:
                 inlet_stream.disconnect()
 
     def marker_inlet_worker(self):
-        worker_id = "MARKER"
+        self._marker_inlet_worker(
+            "PsychoPy_Markers",
+            "MARKER_TIME",
+            "MARKER",
+            "MARKER_INLET",
+        )
+
+    def gpio_marker_inlet_worker(self):
+        self._marker_inlet_worker(
+            "GPIO_Markers",
+            "GPIO_MARKER_TIME",
+            "GPIO_MARKER",
+            "GPIO_MARKER_INLET",
+        )
+
+    def gpio_digital_inlet_worker(self):
+        worker_id = "GPIO_DIGITAL"
+        print(f'[{worker_id}] Thread Starting')
+        is_streaming = True
+        sampling_rate = 100
+        polling_time = 1.0 / (2.0 * sampling_rate)
+        inlet_stream = None
+        last_error = None
+
+        while True:
+            try:
+                try:
+                    cmd = self.ctrl_queues["GPIO_DIGITAL_INLET"].get_nowait()
+                    action = cmd.get("action")
+                    if action == "START_STREAM":
+                        is_streaming = True
+                    elif action == "STOP_STREAM":
+                        is_streaming = False
+                except queue.Empty:
+                    pass
+
+                if not is_streaming:
+                    time.sleep(polling_time)
+                    continue
+
+                if inlet_stream is None:
+                    streams = resolve_streams(timeout=0.5)
+                    digital_info = next(
+                        (stream for stream in streams if stream.name == "GPIO_Digital"),
+                        None,
+                    )
+                    if digital_info is None:
+                        time.sleep(polling_time)
+                        continue
+                    inlet_stream = StreamInlet(digital_info)
+                    inlet_stream.open_stream()
+
+                chunk, timestamps = inlet_stream.pull_chunk(timeout=0.0)
+                if len(chunk) > 0:
+                    digital_values = [
+                        [float(value[0]), float(value[1])]
+                        for value in chunk
+                    ]
+                    try:
+                        self.display_queues["GPIO_DIGITAL_TIME"].get_nowait()
+                    except queue.Empty:
+                        pass
+                    self.display_queues["GPIO_DIGITAL_TIME"].put_nowait(
+                        (digital_values, timestamps)
+                    )
+                last_error = None
+                time.sleep(polling_time)
+
+            except Exception as e:
+                message = str(e)
+                if message != last_error:
+                    self.status_queue.put(StatusMsg(source=worker_id, state="ERROR",
+                                                    message=message).model_dump())
+                    last_error = message
+                if inlet_stream is not None:
+                    try:
+                        inlet_stream.close_stream()
+                    except Exception:
+                        pass
+                    inlet_stream = None
+                time.sleep(polling_time)
+
+    def _marker_inlet_worker(
+        self,
+        stream_name,
+        display_queue_key,
+        worker_id,
+        ctrl_queue_key,
+    ):
         print(f'[{worker_id}] Thread Starting')
         is_streaming = True
         sampling_rate = 100  # Match the PPG polling cadence
@@ -502,7 +597,7 @@ class ModelManager:
         while True:
             try:
                 try:
-                    cmd = self.ctrl_queues["MARKER_INLET"].get_nowait()
+                    cmd = self.ctrl_queues[ctrl_queue_key].get_nowait()
                     action = cmd.get("action")
                     if action == "START_STREAM":
                         is_streaming = True
@@ -518,7 +613,7 @@ class ModelManager:
                 if inlet_stream is None:
                     streams = resolve_streams(timeout=0.5)
                     marker_info = next(
-                        (stream for stream in streams if stream.name == "PsychoPy_Markers"),
+                        (stream for stream in streams if stream.name == stream_name),
                         None,
                     )
                     if marker_info is None:
@@ -533,7 +628,7 @@ class ModelManager:
                         str(value[0] if hasattr(value, "__len__") and not isinstance(value, str)
                             else value)
                         for value in chunk]
-                    self.display_queues["MARKER_TIME"].put_nowait(
+                    self.display_queues[display_queue_key].put_nowait(
                         (marker_values, timestamps)
                     )
                 last_error = None

@@ -275,8 +275,8 @@ class PsychoPyTab:
                 display_tag='exp_primary_display'
             )
             self.alpha_select = view_elements.ComboDisplayWidget(
-                combo_item_list=['PsychoPy Markers'],
-                widget_list=['Marker_widget'],
+                combo_item_list=['PsychoPy Markers', 'GPIO Markers'],
+                widget_list=['Marker_widget', 'GPIO_Marker_widget'],
                 display_tag='exp_alpha_display'
             )
             self.beta_select = view_elements.ComboDisplayWidget(
@@ -347,18 +347,18 @@ class MonitorTab:
     def __init__(self):
         
         self.primary_select = view_elements.ComboDisplayWidget(
-            combo_item_list=['EEG','PPG','IMU','Temperature','GSR/EDA','PsychoPy Markers'],
-            widget_list=['EEG_widget','PPG_widget','IMU_widget','Temp_widget','GSR_widget','Marker_widget'],
+            combo_item_list=['EEG','PPG','IMU','Temperature','GSR/EDA','PsychoPy Markers','GPIO Markers'],
+            widget_list=['EEG_widget','PPG_widget','IMU_widget','Temp_widget','GSR_widget','Marker_widget','GPIO_Marker_widget'],
             display_tag='primary_display'
         )
         self.alpha_select = view_elements.ComboDisplayWidget(
-            combo_item_list=['EEG','PPG','IMU','Temperature','GSR/EDA','PsychoPy Markers'],
-            widget_list=['EEG_widget','PPG_widget','IMU_widget','Temp_widget','GSR_widget','Marker_widget'],
+            combo_item_list=['EEG','PPG','IMU','Temperature','GSR/EDA','PsychoPy Markers','GPIO Markers'],
+            widget_list=['EEG_widget','PPG_widget','IMU_widget','Temp_widget','GSR_widget','Marker_widget','GPIO_Marker_widget'],
             display_tag='alpha_display'
         )
         self.beta_select = view_elements.ComboDisplayWidget(
-            combo_item_list=['EEG','PPG','IMU','Temperature','GSR/EDA','PsychoPy Markers'],
-            widget_list=['EEG_widget','PPG_widget','IMU_widget','Temp_widget','GSR_widget','Marker_widget'],
+            combo_item_list=['EEG','PPG','IMU','Temperature','GSR/EDA','PsychoPy Markers','GPIO Markers'],
+            widget_list=['EEG_widget','PPG_widget','IMU_widget','Temp_widget','GSR_widget','Marker_widget','GPIO_Marker_widget'],
             display_tag='beta_display'
         )
 
