@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import threading
 import time
+import multiprocessing as mp
+import importlib.util
+from pathlib import Path
 
 import dearpygui.dearpygui as dpg
 import numpy as np
@@ -44,6 +47,62 @@ PIN_COLORS = {
     "D12": COLOR_D12,
     "D13": COLOR_D13,
 }
+
+
+def _run_neurocube_calibration() -> None:
+    """Run the standalone calibration experiment in its own GUI process."""
+    calibration_path = (
+        Path(__file__).resolve().parents[1]
+        / "src"
+        / "neurocube"
+        / "exps"
+        / "neurocube_calibration.py"
+    )
+    spec = importlib.util.spec_from_file_location(
+        "neurocube_calibration",
+        calibration_path,
+    )
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Unable to load calibration module: {calibration_path}")
+    experiment = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(experiment)
+    print(f"[PsychoPy] Running calibration module: {calibration_path}")
+    experiment.main()
+
+
+class PsychoPyExperiment:
+    """Control the standalone PsychoPy calibration process."""
+
+    def __init__(self) -> None:
+        self._process: mp.Process | None = None
+
+    @property
+    def enabled(self) -> bool:
+        return self._process is not None and self._process.exitcode is None
+
+    def open(self) -> None:
+        if self.enabled:
+            return
+        context = mp.get_context("spawn")
+        self._process = context.Process(
+            target=_run_neurocube_calibration,
+            daemon=True,
+        )
+        self._process.start()
+
+    def close(self) -> None:
+        if self._process is None:
+            return
+        if self._process.is_alive():
+            self._process.terminate()
+            self._process.join()
+        self._process = None
+
+    def toggle(self) -> None:
+        if self.enabled:
+            self.close()
+        else:
+            self.open()
 
 
 class PsychoPyLSLInlet:
@@ -302,6 +361,7 @@ def main() -> None:
 
     psychopy_inlet = PsychoPyLSLInlet(PSYCHOPY_STREAM_NAME)
     gpio_outlet = create_gpio_marker_outlet()
+    psychopy_experiment = PsychoPyExperiment()
 
     def safe_reconfigure(config_fn) -> None:
         """Stop stream cleanly, flush buffers, send command, and restart stream."""
@@ -356,6 +416,17 @@ def main() -> None:
             safe_reconfigure(lambda: cycle_digital_mode(board, settle_s=0.25))
             digital_mode_requested["enabled"] = True
             dpg.configure_item("toggle_dig_btn", label="Turn Digital Read OFF (/0)")
+
+        def toggle_psychopy_cb() -> None:
+            psychopy_experiment.toggle()
+            dpg.configure_item(
+                "toggle_psychopy_btn",
+                label=(
+                    "Stop Calibration"
+                    if psychopy_experiment.enabled
+                    else "Start Calibration"
+                ),
+            )
 
         # 2. Setup Dear PyGui
         dpg.create_context()
@@ -412,6 +483,11 @@ def main() -> None:
                     label="Cycle /0 -> /3",
                     tag="cycle_dig_btn",
                     callback=cycle_digital_read_cb,
+                )
+                dpg.add_button(
+                    label="Stop Calibration",
+                    tag="toggle_psychopy_btn",
+                    callback=toggle_psychopy_cb,
                 )
 
             # Live Diagnostic & LSL Status Bar
@@ -513,6 +589,7 @@ def main() -> None:
         dpg.setup_dearpygui()
         dpg.show_viewport()
         dpg.set_primary_window("PrimaryWindow", True)
+        psychopy_experiment.open()
 
         # Sentinel value distinct from None, 0, and 1 so initial LED update always runs
         last_pin_states: dict[str, object] = {pin: "UNSET" for pin in digital_pins}
@@ -676,6 +753,7 @@ def main() -> None:
     finally:
         # 4. Clean Shutdown
         psychopy_inlet.close()
+        psychopy_experiment.close()
         if streaming:
             try:
                 board.stop_stream()
