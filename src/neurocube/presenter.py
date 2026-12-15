@@ -212,11 +212,12 @@ class UiPresenter:
 
                 # Process only channel which are enabled
                 # print("[GUI PPG Display] Data Shape:", data.shape)
+                ppg_data = -data
                 for channel_num in range(1,4):
-                    dpg.set_value(f"ppg_ch{channel_num}_series", [rel_timestamps_list, data[channel_num-1].tolist()])
+                    dpg.set_value(f"ppg_ch{channel_num}_series", [rel_timestamps_list, ppg_data[channel_num-1].tolist()])
 
                     if is_auto:
-                        data_filtered = data[channel_num - 1][time_mask]
+                        data_filtered = ppg_data[channel_num - 1][time_mask]
 
                         # ADD THIS SAFETY CHECK
                         if data_filtered.size > 0:
