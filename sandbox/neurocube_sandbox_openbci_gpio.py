@@ -9,14 +9,12 @@ from pathlib import Path
 import dearpygui.dearpygui as dpg
 import numpy as np
 from brainflow.board_shim import BoardIds, BoardShim, BrainFlowInputParams
-from brainflow.data_filter import DataFilter, DetrendOperations, FilterTypes
 from mne_lsl.lsl import StreamInfo, StreamInlet, StreamOutlet, resolve_streams
 
 # --- Configuration ---
 SERIAL_PORT = "/dev/ttyUSB0"  # Update for your OS (e.g., "COM3" on Windows, "/dev/cu.usbserial-*" on macOS)
 BOARD_ID = BoardIds.CYTON_DAISY_BOARD.value
 WINDOW_SECONDS = 5
-EEG_OFFSET_UV = 200.0  # Vertical spacing between EEG channels (in microvolts)
 
 STOP_BYTE_DEFAULT = 192  # 0xC0 (Default accelerometer mode)
 STOP_BYTE_DIGITAL = 193  # 0xC1 (Standard Digital / Raw Aux mode)
@@ -39,6 +37,7 @@ COLOR_OFF = (45, 48, 55, 255)        # Unlit dark gray
 COLOR_OFF_BORDER = (95, 100, 110, 255)
 COLOR_OK = (0, 220, 100, 255)
 COLOR_WARN = (245, 180, 50, 255)
+COLOR_MODE = (255, 255, 255, 255)
 
 # Fixed Pin Colors (D12 = Blue, D13 = Orange)
 COLOR_D12 = (65, 165, 255, 255)
@@ -46,6 +45,10 @@ COLOR_D13 = (255, 145, 40, 255)
 PIN_COLORS = {
     "D12": COLOR_D12,
     "D13": COLOR_D13,
+}
+PIN_LABELS = {
+    "D12": "D12: Light Sensor",
+    "D13": "D13: Key Press",
 }
 
 
@@ -295,7 +298,7 @@ def update_pin_indicator(pin: str, state: int | None) -> None:
 
 
 def send_cyton_cmd(board: BoardShim, cmd: str) -> str:
-    """Send a Cyton command safely even if leftover binary EEG bytes sit in the RX buffer."""
+    """Send a Cyton command safely even if leftover binary bytes sit in the RX buffer."""
     try:
         return board.config_board(cmd)
     except UnicodeDecodeError:
@@ -332,7 +335,6 @@ def main() -> None:
 
     board = BoardShim(BOARD_ID, params)
     sampling_rate = BoardShim.get_sampling_rate(BOARD_ID)
-    eeg_channels = BoardShim.get_eeg_channels(BOARD_ID)
     other_channels = BoardShim.get_other_channels(BOARD_ID)
     buffer_size = sampling_rate * WINDOW_SECONDS
 
@@ -342,6 +344,11 @@ def main() -> None:
     digital_pins = {
         "D12": other_channels[2],
         "D13": other_channels[3],
+    }
+    digital_channel_indices = [stop_byte_ch, *other_channels[1:]]
+    digital_rows = {
+        channel_index: row_index
+        for row_index, channel_index in enumerate(digital_channel_indices)
     }
 
     digital_mode_requested = {"enabled": True}
@@ -432,7 +439,7 @@ def main() -> None:
         dpg.create_context()
         dpg_created = True
         dpg.create_viewport(
-            title="OpenBCI Cyton - EEG, Digital (D12 / D13) & LSL Markers",
+            title="OpenBCI Cyton - Digital (D12 / D13) & LSL Markers",
             width=1280,
             height=960,
         )
@@ -444,13 +451,51 @@ def main() -> None:
             pin: create_line_series_theme(PIN_COLORS[pin])
             for pin in digital_pins
         }
+        with dpg.font_registry():
+            mode_font = dpg.add_font(
+                str(Path(__file__).resolve().parents[1] / "resource" / "ProggyClean.ttf"),
+                20,
+            )
 
         with dpg.window(label="Cyton Monitor", tag="PrimaryWindow"):
-            # Top Control & Indicator Bar
+            # Top control row
+            with dpg.group(horizontal=True):
+                dpg.add_button(
+                    label="Turn Digital Read OFF (/0)",
+                    tag="toggle_dig_btn",
+                    callback=toggle_digital_read_cb,
+                    width=205,
+                    height=32,
+                )
+                dpg.add_button(
+                    label="Cycle /0 -> /3",
+                    tag="cycle_dig_btn",
+                    callback=cycle_digital_read_cb,
+                    width=140,
+                    height=32,
+                )
+                dpg.add_button(
+                    label="Stop Calibration",
+                    tag="toggle_psychopy_btn",
+                    callback=toggle_psychopy_cb,
+                    width=175,
+                    height=32,
+                )
+
+            with dpg.child_window(
+                tag="mode_status_box",
+                width=360,
+                height=52,
+                border=True,
+                no_scrollbar=True,
+            ):
+                dpg.add_text("Mode: waiting...", tag="mode_status_text", color=COLOR_MODE)
+                dpg.bind_item_font("mode_status_text", mode_font)
+
+            # Digital input indicators
             with dpg.group(horizontal=True):
                 dpg.add_text("Digital Inputs:")
                 dpg.add_spacer(width=10)
-
                 for pin in digital_pins:
                     dpg.add_text(f"{pin}:", color=PIN_COLORS[pin])
                     with dpg.drawlist(width=115, height=28):
@@ -462,7 +507,6 @@ def main() -> None:
                             tag=f"{pin}_led_0",
                         )
                         dpg.draw_text(pos=(27, 6), text="0", size=16, color=(230, 230, 230, 255))
-
                         dpg.draw_circle(
                             center=(66, 14),
                             radius=8,
@@ -471,32 +515,11 @@ def main() -> None:
                             tag=f"{pin}_led_1",
                         )
                         dpg.draw_text(pos=(79, 6), text="1", size=16, color=(230, 230, 230, 255))
-
                     dpg.add_spacer(width=15)
 
-                dpg.add_button(
-                    label="Turn Digital Read OFF (/0)",
-                    tag="toggle_dig_btn",
-                    callback=toggle_digital_read_cb,
-                )
-                dpg.add_button(
-                    label="Cycle /0 -> /3",
-                    tag="cycle_dig_btn",
-                    callback=cycle_digital_read_cb,
-                )
-                dpg.add_button(
-                    label="Stop Calibration",
-                    tag="toggle_psychopy_btn",
-                    callback=toggle_psychopy_cb,
-                )
-
-            # Live Diagnostic & LSL Status Bar
+            # Live diagnostic status
             with dpg.group(horizontal=True):
-                dpg.add_text("Mode: waiting...", tag="mode_status_text", color=COLOR_WARN)
-                dpg.add_spacer(width=20)
                 dpg.add_text("other_channels[1..6]: -", tag="raw_aux_text")
-                dpg.add_spacer(width=20)
-                dpg.add_text("5s Edges -> D12: 0 | D13: 0", tag="edge_count_text")
 
             dpg.add_text(
                 f"LSL Inlet: searching for '{PSYCHOPY_STREAM_NAME}'... | LSL Outlet: '{GPIO_STREAM_NAME}'",
@@ -506,22 +529,9 @@ def main() -> None:
 
             dpg.add_separator()
 
-            # EEG Plot (Top)
-            with dpg.plot(label="EEG Channels (Filtered 1-50 Hz, Offset)", height=360, width=-1):
-                dpg.add_plot_legend()
-                dpg.add_plot_axis(dpg.mvXAxis, label="Time (s)", tag="eeg_x_axis")
-                dpg.set_axis_limits("eeg_x_axis", -WINDOW_SECONDS, 0)
-
-                with dpg.plot_axis(dpg.mvYAxis, label="Amplitude (uV + Offset)", tag="eeg_y_axis"):
-                    dpg.set_axis_limits("eeg_y_axis", -EEG_OFFSET_UV, len(eeg_channels) * EEG_OFFSET_UV)
-                    for i in range(len(eeg_channels)):
-                        dpg.add_line_series(x_init, y_init, label=f"EEG Ch {i + 1}", tag=f"eeg_series_{i}")
-
-            dpg.add_spacer(height=8)
-
-            # Digital Pins Plot (Middle - D12 Blue, D13 Orange, with moving marker lines)
+            # Digital pins plot (D12 Blue, D13 Orange, with moving marker lines)
             with dpg.plot(
-                label="Digital Signals (D12 Blue & D13 Orange) + GPIO LSL Markers",
+                label="",
                 height=250,
                 width=-1,
                 tag="digital_plot",
@@ -543,7 +553,12 @@ def main() -> None:
                     )
                     for pin in digital_pins:
                         series_tag = f"dig_series_{pin}"
-                        dpg.add_line_series(x_init, y_init, label=pin, tag=series_tag)
+                        dpg.add_line_series(
+                            x_init,
+                            y_init,
+                            label=PIN_LABELS[pin],
+                            tag=series_tag,
+                        )
                         dpg.bind_item_theme(series_tag, pin_themes[pin])
 
             dpg.add_separator()
@@ -669,60 +684,50 @@ def main() -> None:
 
                         prev_pin_bits[pin] = curr_bit
 
-                # Append new samples into our 5-second rolling window
+                # Retain only the stop byte and auxiliary channels needed for digital state.
+                digital_packet_data = new_data[digital_channel_indices, :]
                 if rolling_data is None:
-                    rolling_data = new_data[:, -buffer_size:]
+                    rolling_data = digital_packet_data[:, -buffer_size:]
                 else:
-                    rolling_data = np.concatenate((rolling_data, new_data), axis=1)[:, -buffer_size:]
+                    rolling_data = np.concatenate(
+                        (rolling_data, digital_packet_data),
+                        axis=1,
+                    )[:, -buffer_size:]
 
                 data = rolling_data
                 num_samples = data.shape[1]
                 current_x = ((np.arange(num_samples, dtype=np.float64) - (num_samples - 1)) / sampling_rate).tolist()
 
                 # Per-sample mask: True only for packets captured in Digital Mode (193 / 0xC1)
-                is_digital_mask = np.round(data[stop_byte_ch]).astype(np.int32) == STOP_BYTE_DIGITAL
+                is_digital_mask = (
+                    np.round(data[digital_rows[stop_byte_ch]]).astype(np.int32)
+                    == STOP_BYTE_DIGITAL
+                )
                 latest_is_digital = bool(is_digital_mask[-1])
-                stop_byte = int(round(data[stop_byte_ch, -1]))
+                stop_byte = int(round(data[digital_rows[stop_byte_ch], -1]))
 
                 if latest_is_digital:
                     dpg.configure_item(
                         "mode_status_text",
                         default_value=f"Mode: DIGITAL ({stop_byte} / 0xC1)",
-                        color=COLOR_OK,
+                        color=COLOR_MODE,
                     )
-                    raw_aux = [int(round(data[other_channels[idx], -1])) for idx in range(1, len(other_channels))]
+                    raw_aux = [
+                        int(round(data[digital_rows[other_channels[idx]], -1]))
+                        for idx in range(1, len(other_channels))
+                    ]
                     dpg.set_value("raw_aux_text", f"other_channels[1..6]: {raw_aux}")
                 else:
                     dpg.configure_item(
                         "mode_status_text",
                         default_value=f"Mode: OFF / ACCEL ({stop_byte} / 0x{stop_byte:02X})",
-                        color=COLOR_WARN,
+                        color=COLOR_MODE,
                     )
                     dpg.set_value("raw_aux_text", "other_channels[1..6]: [paused - accel mode]")
 
-                # --- Update EEG Channels ---
-                for i, ch_idx in enumerate(eeg_channels):
-                    eeg_signal = np.ascontiguousarray(data[ch_idx], dtype=np.float64)
-
-                    if num_samples > 15:
-                        DataFilter.detrend(eeg_signal, DetrendOperations.CONSTANT.value)
-                        DataFilter.perform_bandpass(
-                            eeg_signal,
-                            sampling_rate,
-                            1.0,
-                            50.0,
-                            4,
-                            FilterTypes.BUTTERWORTH.value,
-                            0,
-                        )
-
-                    y_eeg = (eeg_signal + i * EEG_OFFSET_UV).tolist()
-                    dpg.set_value(f"eeg_series_{i}", [current_x, y_eeg])
-
-                # --- Update Digital Channels (D12 & D13), Indicators & Edge Counts ---
-                edge_counts = {}
+                # --- Update Digital Channels (D12 & D13) and Indicators ---
                 for i, (pin, ch_idx) in enumerate(digital_pins.items()):
-                    raw_bits = (data[ch_idx] > 0.5).astype(np.int32)
+                    raw_bits = (data[digital_rows[ch_idx]] > 0.5).astype(np.int32)
                     # Force 0 for any non-digital packets so accelerometer bytes never plot as spikes
                     pin_values = np.where(is_digital_mask, raw_bits, 0)
                     latest_val = int(pin_values[-1]) if latest_is_digital else None
@@ -731,19 +736,8 @@ def main() -> None:
                         update_pin_indicator(pin, latest_val)
                         last_pin_states[pin] = latest_val
 
-                    if num_samples > 1:
-                        both_digital = is_digital_mask[1:] & is_digital_mask[:-1]
-                        edge_counts[pin] = int(np.count_nonzero(np.diff(pin_values)[both_digital]))
-                    else:
-                        edge_counts[pin] = 0
-
                     y_dig = (pin_values.astype(np.float64) + i * 1.5).tolist()
                     dpg.set_value(f"dig_series_{pin}", [current_x, y_dig])
-
-                dpg.set_value(
-                    "edge_count_text",
-                    f"5s Edges -> D12: {edge_counts['D12']} | D13: {edge_counts['D13']}",
-                )
 
                 # --- Move Vertical Marker Lines with the Rolling Window ---
                 update_marker_lines(latest_sample_idx, sampling_rate, marker_lines)
