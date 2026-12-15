@@ -2,11 +2,11 @@
 # -*- coding: utf-8 -*-
 """
 This experiment was created using PsychoPy3 Experiment Builder (v2026.1.3),
-    on Mon Dec 14 11:04:17 2026
+    on Tue Dec 15 10:58:32 2026
 If you publish work using this script the most relevant publication is:
 
-    Peirce J, Gray JR, Simpson S, MacAskill M, Höchenberger R, Sogo H, Kastman E, Lindeløv JK. (2019) 
-        PsychoPy2: Experiments in behavior made easy Behav Res 51: 195. 
+    Peirce J, Gray JR, Simpson S, MacAskill M, Höchenberger R, Sogo H, Kastman E, Lindeløv JK. (2019)
+        PsychoPy2: Experiments in behavior made easy Behav Res 51: 195.
         https://doi.org/10.3758/s13428-018-01193-y
 
 """
@@ -19,7 +19,7 @@ plugins.activatePlugins()
 from psychopy import sound, gui, visual, core, data, event, logging, clock, colors, layout, hardware
 from psychopy.tools import environmenttools
 from psychopy.constants import (
-    NOT_STARTED, STARTED, PLAYING, PAUSED, STOPPED, STOPPING, FINISHED, PRESSED, 
+    NOT_STARTED, STARTED, PLAYING, PAUSED, STOPPED, STOPPING, FINISHED, PRESSED,
     RELEASED, FOREVER, priority
 )
 
@@ -55,8 +55,8 @@ expInfo = {
 
 # --- Define some variables which will change depending on pilot mode ---
 '''
-To run in pilot mode, either use the run/pilot toggle in Builder, Coder and Runner, 
-or run the experiment with `--pilot` as an argument. To change what pilot 
+To run in pilot mode, either use the run/pilot toggle in Builder, Coder and Runner,
+or run the experiment with `--pilot` as an argument. To change what pilot
 #mode does, check out the 'Pilot mode' tab in preferences.
 '''
 # work out from system args whether we are running in pilot mode
@@ -64,6 +64,7 @@ PILOTING = core.setPilotModeFromArgs()
 # start off with values from experiment settings
 _fullScr = True
 _winSize = [1920, 1080]
+# Adjust this value in pixels to match the physical light sensor size.
 stim_light_sensor_size = 120
 # if in pilot mode, apply overrides according to preferences
 if PILOTING:
@@ -83,7 +84,7 @@ def showExpInfoDlg(expInfo):
     ==========
     expInfo : dict
         Information about this experiment.
-    
+
     Returns
     ==========
     dict
@@ -102,24 +103,24 @@ def showExpInfoDlg(expInfo):
 def setupData(expInfo, dataDir=None):
     """
     Make an ExperimentHandler to handle trials and saving.
-    
+
     Parameters
     ==========
     expInfo : dict
         Information about this experiment, created by the `setupExpInfo` function.
     dataDir : Path, str or None
-        Folder to save the data to, leave as None to create a folder in the current directory.    
+        Folder to save the data to, leave as None to create a folder in the current directory.
     Returns
     ==========
     psychopy.data.ExperimentHandler
-        Handler object for this experiment, contains the data to save and information about 
+        Handler object for this experiment, contains the data to save and information about
         where to save it to.
     """
     # remove dialog-specific syntax from expInfo
     for key, val in expInfo.copy().items():
         newKey, _ = data.utils.parsePipeSyntax(key)
         expInfo[newKey] = expInfo.pop(key)
-    
+
     # data file name stem = absolute path + name; later add .psyexp, .csv, .log, etc
     if dataDir is None:
         dataDir = _thisDir
@@ -128,7 +129,7 @@ def setupData(expInfo, dataDir=None):
     if os.path.isabs(filename):
         dataDir = os.path.commonprefix([dataDir, filename])
         filename = os.path.relpath(filename, dataDir)
-    
+
     # an ExperimentHandler isn't essential but helps with data saving
     thisExp = data.ExperimentHandler(
         name=expName, version=expVersion,
@@ -148,12 +149,12 @@ def setupData(expInfo, dataDir=None):
 def setupLogging(filename):
     """
     Setup a log file and tell it what level to log at.
-    
+
     Parameters
     ==========
     filename : str or pathlib.Path
         Filename to save log file and data files as, doesn't need an extension.
-    
+
     Returns
     ==========
     psychopy.logging.LogFile
@@ -176,21 +177,21 @@ def setupLogging(filename):
         logFile.setLevel(
             logging.getLevel('info')
         )
-    
+
     return logFile
 
 
 def setupWindow(expInfo=None, win=None):
     """
     Setup the Window
-    
+
     Parameters
     ==========
     expInfo : dict
         Information about this experiment, created by the `setupExpInfo` function.
     win : psychopy.visual.Window
         Window to setup - leave as None to create a new window.
-    
+
     Returns
     ==========
     psychopy.visual.Window
@@ -198,7 +199,7 @@ def setupWindow(expInfo=None, win=None):
     """
     if PILOTING:
         logging.debug('Fullscreen settings ignored as running in pilot mode.')
-    
+
     if win is None:
         # if not given a window to setup, make one
         win = visual.Window(
@@ -230,21 +231,21 @@ def setupWindow(expInfo=None, win=None):
         # always show the mouse in piloting mode
         if prefs.piloting['forceMouseVisible']:
             win.mouseVisible = True
-    
+
     return win
 
 
 def setupDevices(expInfo, thisExp, win):
     """
-    Setup whatever devices are available (mouse, keyboard, speaker, eyetracker, etc.) and add them to 
+    Setup whatever devices are available (mouse, keyboard, speaker, eyetracker, etc.) and add them to
     the device manager (deviceManager)
-    
+
     Parameters
     ==========
     expInfo : dict
         Information about this experiment, created by the `setupExpInfo` function.
     thisExp : psychopy.data.ExperimentHandler
-        Handler object for this experiment, contains the data to save and information about 
+        Handler object for this experiment, contains the data to save and information about
         where to save it to.
     win : psychopy.visual.Window
         Window in which to run this experiment.
@@ -256,10 +257,10 @@ def setupDevices(expInfo, thisExp, win):
     # --- Setup input devices ---
     ioConfig = {}
     ioSession = ioServer = eyetracker = None
-    
+
     # store ioServer object in the device manager
     deviceManager.ioServer = ioServer
-    
+
     # create a default keyboard (e.g. to check for escape)
     if deviceManager.getDevice('defaultKeyboard') is None:
         deviceManager.addDevice(
@@ -271,11 +272,11 @@ def setupDevices(expInfo, thisExp, win):
 def pauseExperiment(thisExp, win=None, timers=[], currentRoutine=None):
     """
     Pause this experiment, preventing the flow from advancing to the next routine until resumed.
-    
+
     Parameters
     ==========
     thisExp : psychopy.data.ExperimentHandler
-        Handler object for this experiment, contains the data to save and information about 
+        Handler object for this experiment, contains the data to save and information about
         where to save it to.
     win : psychopy.visual.Window
         Window for this experiment.
@@ -287,7 +288,7 @@ def pauseExperiment(thisExp, win=None, timers=[], currentRoutine=None):
     # if we are not paused, do nothing
     if thisExp.status != PAUSED:
         return
-    
+
     # start a timer to figure out how long we're paused for
     pauseTimer = core.Clock()
     # pause any playback components
@@ -328,13 +329,13 @@ def pauseExperiment(thisExp, win=None, timers=[], currentRoutine=None):
 def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
     """
     Run the experiment flow.
-    
+
     Parameters
     ==========
     expInfo : dict
         Information about this experiment, created by the `setupExpInfo` function.
     thisExp : psychopy.data.ExperimentHandler
-        Handler object for this experiment, contains the data to save and information about 
+        Handler object for this experiment, contains the data to save and information about
         where to save it to.
     psychopy.visual.Window
         Window in which to run this experiment.
@@ -374,9 +375,9 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
         frameDur = 1.0 / round(expInfo['frameRate'])
     else:
         frameDur = 1.0 / 60.0  # could not measure, so guess
-    
+
     # Start Code - component code to be run after the window creation
-    
+
     # --- Initialize components for Routine "prepareBlock" ---
     # Run 'Begin Experiment' code from blockCode
     import random
@@ -384,13 +385,13 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
     block_targets = ['A', 'B', 'C', 'D', 'E']
     # Shuffle them once at the start so they are in a completely random order
     random.shuffle(block_targets)
-    
+
     # Fallback to satisfy editor warnings
     target_letter = 'A'
-    
+
     # Import the LSL components from mne-lsl
     from mne_lsl.lsl import StreamInfo, StreamOutlet
-    
+
     # Define the Stream Info with all required positional arguments:
     # 1. name: 'PsychoPy_Markers'
     # 2. stype: 'Markers'
@@ -399,38 +400,36 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
     # 5. dtype: 'string' (Since we are sending letters like 'A', 'B', 'C')
     # 6. source_id: 'psychopy_trigger_stream'
     info = StreamInfo(
-        name='PsychoPy_Markers', 
-        stype='Markers', 
-        n_channels=1, 
-        sfreq=0.0, 
-        dtype='string', 
+        name='PsychoPy_Markers',
+        stype='Markers',
+        n_channels=1,
+        sfreq=0.0,
+        dtype='string',
         source_id='psychopy_trigger_stream'
     )
-    
+
     # Create the Stream Outlet to broadcast markers across the network
     outlet = StreamOutlet(info)
     prepareblockText = visual.TextStim(win=win, name='prepareblockText',
         text='',
         font='Roboto',
-        pos=[0,0], draggable=False, height=61.0, wrapWidth=None, ori=0.0, 
-        color='white', colorSpace='rgb', opacity=None, 
+        pos=[0,0], draggable=False, height=61.0, wrapWidth=None, ori=0.0,
+        color='white', colorSpace='rgb', opacity=None,
         languageStyle='LTR',
         depth=-1.0);
     prepareBlock_key_resp = keyboard.Keyboard(deviceName='defaultKeyboard')
     black_light_sensor_prepare = visual.Rect(
         win=win, name='black_light_sensor_prepare',
         width=stim_light_sensor_size, height=stim_light_sensor_size,
-        ori=0.0,
-           pos=[960 - stim_light_sensor_size / 2,
-               -540 + stim_light_sensor_size / 2],
-        draggable=False, anchor='center',
+        ori=0.0, pos=[960 - stim_light_sensor_size / 2,
+            -540 + stim_light_sensor_size / 2], draggable=False, anchor='center',
         lineWidth=1.0,
         colorSpace='named', lineColor='black', fillColor='black',
         opacity=None, depth=-3.0, interpolate=True)
-    
+
     # --- Initialize components for Routine "readysetgo" ---
     fixationPrepare = visual.ShapeStim(
-        win=win, name='fixationPrepare',units='pix', 
+        win=win, name='fixationPrepare',units='pix',
         size=[6,6], vertices='circle',
         ori=0.0, pos=[0,0], draggable=False, anchor='center',
         lineWidth=1.0,
@@ -439,40 +438,46 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
     black_light_sensor_ready = visual.Rect(
         win=win, name='black_light_sensor_ready',
         width=stim_light_sensor_size, height=stim_light_sensor_size,
-        ori=0.0,
-           pos=[960 - stim_light_sensor_size / 2,
-               -540 + stim_light_sensor_size / 2],
-        draggable=False, anchor='center',
+        ori=0.0, pos=[960 - stim_light_sensor_size / 2,
+            -540 + stim_light_sensor_size / 2], draggable=False, anchor='center',
         lineWidth=1.0,
         colorSpace='named', lineColor='black', fillColor='black',
         opacity=None, depth=-2.0, interpolate=True)
+    white_light_sensor_ready = visual.Rect(
+        win=win, name='white_light_sensor_ready',
+        width=stim_light_sensor_size, height=stim_light_sensor_size,
+        ori=0.0, pos=[960 - stim_light_sensor_size / 2,
+            -540 + stim_light_sensor_size / 2], draggable=False, anchor='center',
+        lineWidth=1.0,
+        colorSpace='rgb', lineColor='white', fillColor='white',
+        opacity=None, depth=-3.0, interpolate=True)
     readyText = visual.TextStim(win=win, name='readyText',
         text='READY',
         font='Roboto',
-        pos=[0,0], draggable=False, height=91.0, wrapWidth=None, ori=0.0, 
-        color='white', colorSpace='named', opacity=None, 
+        pos=[0,0], draggable=False, height=91.0, wrapWidth=None, ori=0.0,
+        color='white', colorSpace='named', opacity=None,
         languageStyle='LTR',
-        depth=-3.0);
+        depth=-4.0);
     setText = visual.TextStim(win=win, name='setText',
         text='SET',
         font='Roboto',
-        pos=[0,0], draggable=False, height=91.0, wrapWidth=None, ori=0.0, 
-        color='white', colorSpace='rgb', opacity=None, 
+        pos=[0,0], draggable=False, height=91.0, wrapWidth=None, ori=0.0,
+        color='white', colorSpace='rgb', opacity=None,
         languageStyle='LTR',
-        depth=-4.0);
+        depth=-5.0);
     goText = visual.TextStim(win=win, name='goText',
         text='GO',
         font='Roboto',
-        pos=[0,0], draggable=False, height=91.0, wrapWidth=None, ori=0.0, 
-        color='white', colorSpace='named', opacity=None, 
+        pos=[0,0], draggable=False, height=91.0, wrapWidth=None, ori=0.0,
+        color='white', colorSpace='named', opacity=None,
         languageStyle='LTR',
-        depth=-5.0);
-    
+        depth=-6.0);
+
     # --- Initialize components for Routine "trial" ---
     # Run 'Begin Experiment' code from code
     myText = 'A'
     fixationTrial = visual.ShapeStim(
-        win=win, name='fixationTrial',units='pix', 
+        win=win, name='fixationTrial',units='pix',
         size=[6,6], vertices='circle',
         ori=0.0, pos=[0,0], draggable=False, anchor='center',
         lineWidth=1.0,
@@ -481,33 +486,29 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
     black_light_sensor = visual.Rect(
         win=win, name='black_light_sensor',
         width=stim_light_sensor_size, height=stim_light_sensor_size,
-        ori=0.0,
-           pos=[960 - stim_light_sensor_size / 2,
-               -540 + stim_light_sensor_size / 2],
-        draggable=False, anchor='center',
+        ori=0.0, pos=[960 - stim_light_sensor_size / 2,
+            -540 + stim_light_sensor_size / 2], draggable=False, anchor='center',
         lineWidth=1.0,
         colorSpace='named', lineColor='black', fillColor='black',
         opacity=None, depth=-2.0, interpolate=True)
     stim_light_sensor = visual.Rect(
         win=win, name='stim_light_sensor',
         width=stim_light_sensor_size, height=stim_light_sensor_size,
-        ori=0.0,
-           pos=[960 - stim_light_sensor_size / 2,
-               -540 + stim_light_sensor_size / 2],
-        draggable=False, anchor='center',
+        ori=0.0, pos=[960 - stim_light_sensor_size / 2,
+            -540 + stim_light_sensor_size / 2], draggable=False, anchor='center',
         lineWidth=1.0,
         colorSpace='rgb', lineColor='white', fillColor='white',
         opacity=None, depth=-3.0, interpolate=True)
     stim_text = visual.TextStim(win=win, name='stim_text',
         text='',
         font='Roboto',
-        pos=[0,0], draggable=False, height=91.0, wrapWidth=None, ori=0.0, 
-        color='black', colorSpace='named', opacity=None, 
+        pos=[0,0], draggable=False, height=91.0, wrapWidth=None, ori=0.0,
+        color='black', colorSpace='named', opacity=None,
         languageStyle='LTR',
         depth=-4.0);
-    
+
     # create some handy timers
-    
+
     # global clock to track the time since experiment started
     if globalClock is None:
         # create a clock if not given one
@@ -535,17 +536,17 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
     expInfo['expStart'] = data.getDateStr(
         format='%Y-%m-%d %Hh%M.%S.%f %z', fractionalSecondDigits=6
     )
-    
+
     # set up handler to look after randomisation of conditions etc
     blocks = data.TrialHandler2(
         name='blocks',
-        nReps=5, 
-        method='sequential', 
-        extraInfo=expInfo, 
-        originPath=-1, 
-        trialList=[None], 
-        seed=None, 
-        isTrials=True, 
+        nReps=5,
+        method='sequential',
+        extraInfo=expInfo,
+        originPath=-1,
+        trialList=[None],
+        seed=None,
+        isTrials=True,
     )
     thisExp.addLoop(blocks)  # add the loop to the experiment
     thisBlock = blocks.trialList[0]  # so we can initialise stimuli with some values
@@ -556,7 +557,7 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
     if thisSession is not None:
         # if running in a Session with a Liaison client, send data up to now
         thisSession.sendExperimentData()
-    
+
     for thisBlock in blocks:
         blocks.status = STARTED
         if hasattr(thisBlock, 'status'):
@@ -570,7 +571,7 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
         if thisBlock != None:
             for paramName in thisBlock:
                 globals()[paramName] = thisBlock[paramName]
-        
+
         # --- Prepare to start Routine "prepareBlock" ---
         # create an object to store info about Routine prepareBlock
         prepareBlock = data.Routine(
@@ -583,7 +584,7 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
         # Run 'Begin Routine' code from blockCode
         # PsychoPy tracks the current block number (0, 1, 2, 3, or 4) using blocks.thisN
         # We grab the corresponding shuffled target for this block block-by-block
-        
+
         # 1. Grab the shuffled target letter for this block (blocks.thisN starts at 0)
         target_letter = block_targets[blocks.thisN]
         prepareblockText.setText("In this block, your target is: " + target_letter + "\nPress any key to start!")
@@ -610,7 +611,7 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
         t = 0
         _timeToFirstFrame = win.getFutureFlipTime(clock="now")
         frameN = -1
-        
+
         # --- Run Routine "prepareBlock" ---
         thisExp.currentRoutine = prepareBlock
         prepareBlock.forceEnded = routineForceEnded = not continueRoutine
@@ -624,9 +625,9 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
             tThisFlipGlobal = win.getFutureFlipTime(clock=None)
             frameN = frameN + 1  # number of completed frames (so 0 is the first frame)
             # update/draw components on each frame
-            
+
             # *prepareblockText* updates
-            
+
             # if prepareblockText is starting this frame...
             if prepareblockText.status == NOT_STARTED and tThisFlip >= 0-frameTolerance:
                 # keep track of start time/frame for later
@@ -639,15 +640,15 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                 # update status
                 prepareblockText.status = STARTED
                 prepareblockText.setAutoDraw(True)
-            
+
             # if prepareblockText is active this frame...
             if prepareblockText.status == STARTED:
                 # update params
                 pass
-            
+
             # *prepareBlock_key_resp* updates
             waitOnFlip = False
-            
+
             # if prepareBlock_key_resp is starting this frame...
             if prepareBlock_key_resp.status == NOT_STARTED and tThisFlip >= 0-frameTolerance:
                 # keep track of start time/frame for later
@@ -672,9 +673,9 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                     prepareBlock_key_resp.duration = _prepareBlock_key_resp_allKeys[-1].duration
                     # a response ends the routine
                     continueRoutine = False
-            
+
             # *black_light_sensor_prepare* updates
-            
+
             # if black_light_sensor_prepare is starting this frame...
             if black_light_sensor_prepare.status == NOT_STARTED and tThisFlip >= 0-frameTolerance:
                 # keep track of start time/frame for later
@@ -687,12 +688,12 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                 # update status
                 black_light_sensor_prepare.status = STARTED
                 black_light_sensor_prepare.setAutoDraw(True)
-            
+
             # if black_light_sensor_prepare is active this frame...
             if black_light_sensor_prepare.status == STARTED:
                 # update params
                 pass
-            
+
             # check for quit (typically the Esc key)
             if defaultKeyboard.getKeys(keyList=["escape"]):
                 thisExp.status = FINISHED
@@ -702,14 +703,14 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
             # pause experiment here if requested
             if thisExp.status == PAUSED:
                 pauseExperiment(
-                    thisExp=thisExp, 
-                    win=win, 
-                    timers=[routineTimer, globalClock], 
+                    thisExp=thisExp,
+                    win=win,
+                    timers=[routineTimer, globalClock],
                     currentRoutine=prepareBlock,
                 )
                 # skip the frame we paused on
                 continue
-            
+
             # has a Component requested the Routine to end?
             if not continueRoutine:
                 prepareBlock.forceEnded = routineForceEnded = True
@@ -722,11 +723,11 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                 if hasattr(thisComponent, "status") and thisComponent.status != FINISHED:
                     continueRoutine = True
                     break  # at least one component has not yet finished
-            
+
             # refresh the screen
             if continueRoutine:  # don't flip if this routine is over or we'll get a blank screen
                 win.flip()
-        
+
         # --- Ending Routine "prepareBlock" ---
         for thisComponent in prepareBlock.components:
             if hasattr(thisComponent, "setAutoDraw"):
@@ -737,12 +738,12 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
         thisExp.addData('prepareBlock.stopped', prepareBlock.tStop)
         # the Routine "prepareBlock" was not non-slip safe, so reset the non-slip timer
         routineTimer.reset()
-        
+
         # --- Prepare to start Routine "readysetgo" ---
         # create an object to store info about Routine readysetgo
         readysetgo = data.Routine(
             name='readysetgo',
-            components=[fixationPrepare, black_light_sensor_ready, readyText, setText, goText],
+            components=[fixationPrepare, black_light_sensor_ready, white_light_sensor_ready, readyText, setText, goText],
         )
         readysetgo.status = NOT_STARTED
         continueRoutine = True
@@ -750,7 +751,7 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
         # Run 'Begin Routine' code from readyCode
         # 2. Construct a descriptive block marker (e.g., "Block_1_Target_B")
         block_marker = f"PSY_Block_{blocks.thisN + 1}_Target_{target_letter}"
-        
+
         # 3. Push the block marker immediately to your LSL stream
         # Since this is a macro-level event, it doesn't need to be flipped-synced to the frame
         outlet.push_sample([block_marker])
@@ -773,7 +774,7 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
         t = 0
         _timeToFirstFrame = win.getFutureFlipTime(clock="now")
         frameN = -1
-        
+
         # --- Run Routine "readysetgo" ---
         thisExp.currentRoutine = readysetgo
         readysetgo.forceEnded = routineForceEnded = not continueRoutine
@@ -787,9 +788,9 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
             tThisFlipGlobal = win.getFutureFlipTime(clock=None)
             frameN = frameN + 1  # number of completed frames (so 0 is the first frame)
             # update/draw components on each frame
-            
+
             # *fixationPrepare* updates
-            
+
             # if fixationPrepare is starting this frame...
             if fixationPrepare.status == NOT_STARTED and tThisFlip >= 0-frameTolerance:
                 # keep track of start time/frame for later
@@ -802,12 +803,12 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                 # update status
                 fixationPrepare.status = STARTED
                 fixationPrepare.setAutoDraw(True)
-            
+
             # if fixationPrepare is active this frame...
             if fixationPrepare.status == STARTED:
                 # update params
                 pass
-            
+
             # if fixationPrepare is stopping this frame...
             if fixationPrepare.status == STARTED:
                 # is it time to stop? (based on global clock, using actual start)
@@ -821,9 +822,9 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                     # update status
                     fixationPrepare.status = FINISHED
                     fixationPrepare.setAutoDraw(False)
-            
+
             # *black_light_sensor_ready* updates
-            
+
             # if black_light_sensor_ready is starting this frame...
             if black_light_sensor_ready.status == NOT_STARTED and tThisFlip >= 0-frameTolerance:
                 # keep track of start time/frame for later
@@ -836,12 +837,12 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                 # update status
                 black_light_sensor_ready.status = STARTED
                 black_light_sensor_ready.setAutoDraw(True)
-            
+
             # if black_light_sensor_ready is active this frame...
             if black_light_sensor_ready.status == STARTED:
                 # update params
                 pass
-            
+
             # if black_light_sensor_ready is stopping this frame...
             if black_light_sensor_ready.status == STARTED:
                 # is it time to stop? (based on global clock, using actual start)
@@ -855,9 +856,43 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                     # update status
                     black_light_sensor_ready.status = FINISHED
                     black_light_sensor_ready.setAutoDraw(False)
-            
+
+            # *white_light_sensor_ready* updates
+
+            # if white_light_sensor_ready is starting this frame...
+            if white_light_sensor_ready.status == NOT_STARTED and tThisFlip >= 0.5-frameTolerance:
+                # keep track of start time/frame for later
+                white_light_sensor_ready.frameNStart = frameN  # exact frame index
+                white_light_sensor_ready.tStart = t  # local t and not account for scr refresh
+                white_light_sensor_ready.tStartRefresh = tThisFlipGlobal  # on global time
+                win.timeOnFlip(white_light_sensor_ready, 'tStartRefresh')  # time at next scr refresh
+                # add timestamp to datafile
+                thisExp.timestampOnFlip(win, 'white_light_sensor_ready.started')
+                # update status
+                white_light_sensor_ready.status = STARTED
+                white_light_sensor_ready.setAutoDraw(True)
+
+            # if white_light_sensor_ready is active this frame...
+            if white_light_sensor_ready.status == STARTED:
+                # update params
+                pass
+
+            # if white_light_sensor_ready is stopping this frame...
+            if white_light_sensor_ready.status == STARTED:
+                # is it time to stop? (based on global clock, using actual start)
+                if tThisFlipGlobal > white_light_sensor_ready.tStartRefresh + 0.5-frameTolerance:
+                    # keep track of stop time/frame for later
+                    white_light_sensor_ready.tStop = t  # not accounting for scr refresh
+                    white_light_sensor_ready.tStopRefresh = tThisFlipGlobal  # on global time
+                    white_light_sensor_ready.frameNStop = frameN  # exact frame index
+                    # add timestamp to datafile
+                    thisExp.timestampOnFlip(win, 'white_light_sensor_ready.stopped')
+                    # update status
+                    white_light_sensor_ready.status = FINISHED
+                    white_light_sensor_ready.setAutoDraw(False)
+
             # *readyText* updates
-            
+
             # if readyText is starting this frame...
             if readyText.status == NOT_STARTED and tThisFlip >= 0-frameTolerance:
                 # keep track of start time/frame for later
@@ -870,16 +905,16 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                 # update status
                 readyText.status = STARTED
                 readyText.setAutoDraw(True)
-            
+
             # if readyText is active this frame...
             if readyText.status == STARTED:
                 # update params
                 pass
-            
+
             # if readyText is stopping this frame...
             if readyText.status == STARTED:
                 # is it time to stop? (based on global clock, using actual start)
-                if tThisFlipGlobal > readyText.tStartRefresh + 1-frameTolerance:
+                if tThisFlipGlobal > readyText.tStartRefresh + 1.5-frameTolerance:
                     # keep track of stop time/frame for later
                     readyText.tStop = t  # not accounting for scr refresh
                     readyText.tStopRefresh = tThisFlipGlobal  # on global time
@@ -889,11 +924,11 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                     # update status
                     readyText.status = FINISHED
                     readyText.setAutoDraw(False)
-            
+
             # *setText* updates
-            
+
             # if setText is starting this frame...
-            if setText.status == NOT_STARTED and tThisFlip >= 1-frameTolerance:
+            if setText.status == NOT_STARTED and tThisFlip >= 1.5-frameTolerance:
                 # keep track of start time/frame for later
                 setText.frameNStart = frameN  # exact frame index
                 setText.tStart = t  # local t and not account for scr refresh
@@ -904,12 +939,12 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                 # update status
                 setText.status = STARTED
                 setText.setAutoDraw(True)
-            
+
             # if setText is active this frame...
             if setText.status == STARTED:
                 # update params
                 pass
-            
+
             # if setText is stopping this frame...
             if setText.status == STARTED:
                 # is it time to stop? (based on global clock, using actual start)
@@ -923,11 +958,11 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                     # update status
                     setText.status = FINISHED
                     setText.setAutoDraw(False)
-            
+
             # *goText* updates
-            
+
             # if goText is starting this frame...
-            if goText.status == NOT_STARTED and tThisFlip >= 2-frameTolerance:
+            if goText.status == NOT_STARTED and tThisFlip >= 2.5-frameTolerance:
                 # keep track of start time/frame for later
                 goText.frameNStart = frameN  # exact frame index
                 goText.tStart = t  # local t and not account for scr refresh
@@ -938,12 +973,12 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                 # update status
                 goText.status = STARTED
                 goText.setAutoDraw(True)
-            
+
             # if goText is active this frame...
             if goText.status == STARTED:
                 # update params
                 pass
-            
+
             # if goText is stopping this frame...
             if goText.status == STARTED:
                 # is it time to stop? (based on global clock, using actual start)
@@ -957,7 +992,7 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                     # update status
                     goText.status = FINISHED
                     goText.setAutoDraw(False)
-            
+
             # check for quit (typically the Esc key)
             if defaultKeyboard.getKeys(keyList=["escape"]):
                 thisExp.status = FINISHED
@@ -967,14 +1002,14 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
             # pause experiment here if requested
             if thisExp.status == PAUSED:
                 pauseExperiment(
-                    thisExp=thisExp, 
-                    win=win, 
-                    timers=[routineTimer, globalClock], 
+                    thisExp=thisExp,
+                    win=win,
+                    timers=[routineTimer, globalClock],
                     currentRoutine=readysetgo,
                 )
                 # skip the frame we paused on
                 continue
-            
+
             # has a Component requested the Routine to end?
             if not continueRoutine:
                 readysetgo.forceEnded = routineForceEnded = True
@@ -987,11 +1022,11 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                 if hasattr(thisComponent, "status") and thisComponent.status != FINISHED:
                     continueRoutine = True
                     break  # at least one component has not yet finished
-            
+
             # refresh the screen
             if continueRoutine:  # don't flip if this routine is over or we'll get a blank screen
                 win.flip()
-        
+
         # --- Ending Routine "readysetgo" ---
         for thisComponent in readysetgo.components:
             if hasattr(thisComponent, "setAutoDraw"):
@@ -1007,17 +1042,17 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
             routineTimer.reset()
         else:
             routineTimer.addTime(-4.300000)
-        
+
         # set up handler to look after randomisation of conditions etc
         trials = data.TrialHandler2(
             name='trials',
-            nReps=40, 
-            method='sequential', 
-            extraInfo=expInfo, 
-            originPath=-1, 
-            trialList=[None], 
-            seed=None, 
-            isTrials=True, 
+            nReps=40,
+            method='sequential',
+            extraInfo=expInfo,
+            originPath=-1,
+            trialList=[None],
+            seed=None,
+            isTrials=True,
         )
         thisExp.addLoop(trials)  # add the loop to the experiment
         thisTrial = trials.trialList[0]  # so we can initialise stimuli with some values
@@ -1028,7 +1063,7 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
         if thisSession is not None:
             # if running in a Session with a Liaison client, send data up to now
             thisSession.sendExperimentData()
-        
+
         for thisTrial in trials:
             trials.status = STARTED
             if hasattr(thisTrial, 'status'):
@@ -1042,7 +1077,7 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
             if thisTrial != None:
                 for paramName in thisTrial:
                     globals()[paramName] = thisTrial[paramName]
-            
+
             # --- Prepare to start Routine "trial" ---
             # create an object to store info about Routine trial
             trial = data.Routine(
@@ -1054,11 +1089,11 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
             # update component parameters for each repeat
             # Run 'Begin Routine' code from code
             import random
-            
+
             # 1. Random letter selection with replacement (each has a 0.2 probability)
             letters = ['A', 'B', 'C', 'D', 'E']
             myText = random.choice(letters)
-            
+
             # 2. Randomly Select the ISI from a Uniform Distribution
             # Draw a random float from a rectangular distribution between 1.2 and 1.4 seconds
             isi_dur = random.uniform(1.2, 1.4)
@@ -1066,7 +1101,7 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
             # Reset tracking states for the new trial
             stim_trigger_sent = False
             stim_onset_time = None  # Tracks when the stimulus actually starts
-            
+
             # 3. Log everything to your final data file for analysis
             thisExp.addData('myText', myText)
             thisExp.addData('block_target', target_letter) # Stores which letter was the active target
@@ -1093,7 +1128,7 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
             t = 0
             _timeToFirstFrame = win.getFutureFlipTime(clock="now")
             frameN = -1
-            
+
             # --- Run Routine "trial" ---
             thisExp.currentRoutine = trial
             trial.forceEnded = routineForceEnded = not continueRoutine
@@ -1112,13 +1147,13 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                 # (Checks the status of your visual component named 'stim_text')
                 if stim_text.status == STARTED and stim_onset_time is None:
                     stim_onset_time = t  # Record the routine time 't' when stimulus appeared
-                    
+
                     # Send stimulus marker synced to the exact screen refresh frame
-                    win.callOnFlip(outlet.push_sample, [myText])
+                    win.callOnFlip(outlet.push_sample, ["PSY_" + myText])
                     stim_trigger_sent = True
-                
+
                 # *fixationTrial* updates
-                
+
                 # if fixationTrial is starting this frame...
                 if fixationTrial.status == NOT_STARTED and tThisFlip >= 0-frameTolerance:
                     # keep track of start time/frame for later
@@ -1131,12 +1166,12 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                     # update status
                     fixationTrial.status = STARTED
                     fixationTrial.setAutoDraw(True)
-                
+
                 # if fixationTrial is active this frame...
                 if fixationTrial.status == STARTED:
                     # update params
                     pass
-                
+
                 # if fixationTrial is stopping this frame...
                 if fixationTrial.status == STARTED:
                     # is it time to stop? (based on global clock, using actual start)
@@ -1150,9 +1185,9 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                         # update status
                         fixationTrial.status = FINISHED
                         fixationTrial.setAutoDraw(False)
-                
+
                 # *black_light_sensor* updates
-                
+
                 # if black_light_sensor is starting this frame...
                 if black_light_sensor.status == NOT_STARTED and tThisFlip >= 0-frameTolerance:
                     # keep track of start time/frame for later
@@ -1165,12 +1200,12 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                     # update status
                     black_light_sensor.status = STARTED
                     black_light_sensor.setAutoDraw(True)
-                
+
                 # if black_light_sensor is active this frame...
                 if black_light_sensor.status == STARTED:
                     # update params
                     pass
-                
+
                 # if black_light_sensor is stopping this frame...
                 if black_light_sensor.status == STARTED:
                     # is it time to stop? (based on global clock, using actual start)
@@ -1184,9 +1219,9 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                         # update status
                         black_light_sensor.status = FINISHED
                         black_light_sensor.setAutoDraw(False)
-                
+
                 # *stim_light_sensor* updates
-                
+
                 # if stim_light_sensor is starting this frame...
                 if stim_light_sensor.status == NOT_STARTED and tThisFlip >= 0-frameTolerance:
                     # keep track of start time/frame for later
@@ -1199,12 +1234,12 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                     # update status
                     stim_light_sensor.status = STARTED
                     stim_light_sensor.setAutoDraw(True)
-                
+
                 # if stim_light_sensor is active this frame...
                 if stim_light_sensor.status == STARTED:
                     # update params
                     pass
-                
+
                 # if stim_light_sensor is stopping this frame...
                 if stim_light_sensor.status == STARTED:
                     # is it time to stop? (based on global clock, using actual start)
@@ -1218,9 +1253,9 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                         # update status
                         stim_light_sensor.status = FINISHED
                         stim_light_sensor.setAutoDraw(False)
-                
+
                 # *stim_text* updates
-                
+
                 # if stim_text is starting this frame...
                 if stim_text.status == NOT_STARTED and tThisFlip >= 0-frameTolerance:
                     # keep track of start time/frame for later
@@ -1233,12 +1268,12 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                     # update status
                     stim_text.status = STARTED
                     stim_text.setAutoDraw(True)
-                
+
                 # if stim_text is active this frame...
                 if stim_text.status == STARTED:
                     # update params
                     pass
-                
+
                 # if stim_text is stopping this frame...
                 if stim_text.status == STARTED:
                     # is it time to stop? (based on global clock, using actual start)
@@ -1262,14 +1297,14 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                 # pause experiment here if requested
                 if thisExp.status == PAUSED:
                     pauseExperiment(
-                        thisExp=thisExp, 
-                        win=win, 
-                        timers=[routineTimer, globalClock], 
+                        thisExp=thisExp,
+                        win=win,
+                        timers=[routineTimer, globalClock],
                         currentRoutine=trial,
                     )
                     # skip the frame we paused on
                     continue
-                
+
                 # has a Component requested the Routine to end?
                 if not continueRoutine:
                     trial.forceEnded = routineForceEnded = True
@@ -1282,11 +1317,11 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
                     if hasattr(thisComponent, "status") and thisComponent.status != FINISHED:
                         continueRoutine = True
                         break  # at least one component has not yet finished
-                
+
                 # refresh the screen
                 if continueRoutine:  # don't flip if this routine is over or we'll get a blank screen
                     win.flip()
-            
+
             # --- Ending Routine "trial" ---
             for thisComponent in trial.components:
                 if hasattr(thisComponent, "setAutoDraw"):
@@ -1304,17 +1339,17 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
             if trials.status == PAUSED:
                 thisExp.status = PAUSED
                 pauseExperiment(
-                    thisExp=thisExp, 
-                    win=win, 
-                    timers=[globalClock], 
+                    thisExp=thisExp,
+                    win=win,
+                    timers=[globalClock],
                 )
                 # once done pausing, restore running status
                 trials.status = STARTED
             thisExp.nextEntry()
-            
+
         # completed 40 repeats of 'trials'
         trials.status = FINISHED
-        
+
         if thisSession is not None:
             # if running in a Session with a Liaison client, send data up to now
             thisSession.sendExperimentData()
@@ -1334,17 +1369,17 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
         if blocks.status == PAUSED:
             thisExp.status = PAUSED
             pauseExperiment(
-                thisExp=thisExp, 
-                win=win, 
-                timers=[globalClock], 
+                thisExp=thisExp,
+                win=win,
+                timers=[globalClock],
             )
             # once done pausing, restore running status
             blocks.status = STARTED
         thisExp.nextEntry()
-        
+
     # completed 5 repeats of 'blocks'
     blocks.status = FINISHED
-    
+
     if thisSession is not None:
         # if running in a Session with a Liaison client, send data up to now
         thisSession.sendExperimentData()
@@ -1359,7 +1394,7 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
         dataOut=['n','all_mean','all_std', 'all_raw'])
     # Run 'End Experiment' code from blockCode
     outlet.push_sample(["Experiment_End"])
-    
+
     # mark experiment as finished
     endExperiment(thisExp, win=win)
 
@@ -1367,11 +1402,11 @@ def run(expInfo, thisExp, win, globalClock=None, thisSession=None):
 def saveData(thisExp):
     """
     Save data from this experiment
-    
+
     Parameters
     ==========
     thisExp : psychopy.data.ExperimentHandler
-        Handler object for this experiment, contains the data to save and information about 
+        Handler object for this experiment, contains the data to save and information about
         where to save it to.
     """
     filename = thisExp.dataFileName
@@ -1383,13 +1418,13 @@ def saveData(thisExp):
 def endExperiment(thisExp, win=None):
     """
     End this experiment, performing final shut down operations.
-    
+
     This function does NOT close the window or end the Python process - use `quit` for this.
-    
+
     Parameters
     ==========
     thisExp : psychopy.data.ExperimentHandler
-        Handler object for this experiment, contains the data to save and information about 
+        Handler object for this experiment, contains the data to save and information about
         where to save it to.
     win : psychopy.visual.Window
         Window for this experiment.
@@ -1401,7 +1436,7 @@ def endExperiment(thisExp, win=None):
     if win is not None:
         # remove autodraw from all current components
         win.clearAutoDraw()
-        # Flip one final time so any remaining win.callOnFlip() 
+        # Flip one final time so any remaining win.callOnFlip()
         # and win.timeOnFlip() tasks get executed
         win.flip()
     # return console logger level to WARNING
@@ -1417,7 +1452,7 @@ def endExperiment(thisExp, win=None):
 def quit(thisExp, win=None, thisSession=None):
     """
     Fully quit, closing the window and ending the Python process.
-    
+
     Parameters
     ==========
     win : psychopy.visual.Window
@@ -1428,7 +1463,7 @@ def quit(thisExp, win=None, thisSession=None):
     thisExp.abort()  # or data files will save again on exit
     # make sure everything is closed down
     if win is not None:
-        # Flip one final time so any remaining win.callOnFlip() 
+        # Flip one final time so any remaining win.callOnFlip()
         # and win.timeOnFlip() tasks get executed before quitting
         win.flip()
         win.close()
@@ -1464,8 +1499,8 @@ if __name__ == '__main__':
     win = setupWindow(expInfo=expInfo)
     setupDevices(expInfo=expInfo, thisExp=thisExp, win=win)
     run(
-        expInfo=expInfo, 
-        thisExp=thisExp, 
+        expInfo=expInfo,
+        thisExp=thisExp,
         win=win,
         globalClock='float'
     )

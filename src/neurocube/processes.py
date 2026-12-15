@@ -264,7 +264,7 @@ def emotibit_process(cmd_queue: mp.Queue, status_queue: mp.Queue, is_demo):
                     
                     if not is_demo:
                         params = BrainFlowInputParams()
-                        params.ip_address = "10.2.120.65"  # IP Address is Varying
+                        params.ip_address = "192.168.181.213"  # IP Address is Varying
                         params.ip_port = 3133
                         board = BoardShim(BOARD_ID, params)
                     else:

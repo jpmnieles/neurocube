@@ -70,17 +70,17 @@ use 120 pixels:
 stim_light_sensor_size = 120
 ```
 
-For the fixed `1920x1080` display, use this geometry for `stim_light_sensor`
-and any matching `black_light_sensor_prepare`, `black_light_sensor_ready`, and
-`black_light_sensor` components:
+For the fixed `1920x1080` display, use this geometry for `stim_light_sensor`,
+`white_light_sensor_ready`, and any matching `black_light_sensor_prepare`,
+`black_light_sensor_ready`, and `black_light_sensor` components:
 
 ```python
 stim_light_sensor = visual.Rect(
     win=win, name='stim_light_sensor',
     width=stim_light_sensor_size, height=stim_light_sensor_size,
     ori=0.0,
-        pos=[960 - stim_light_sensor_size / 2,
-            -540 + stim_light_sensor_size / 2],
+    pos=[960 - stim_light_sensor_size / 2,
+        -540 + stim_light_sensor_size / 2],
     draggable=False, anchor='center',
     lineWidth=1.0,
     colorSpace='rgb', lineColor='white', fillColor='white',
@@ -119,7 +119,7 @@ Send markers for:
 
 ```python
 outlet.push_sample([block_marker])       # block start
-win.callOnFlip(outlet.push_sample, [myText])  # stimulus onset
+win.callOnFlip(outlet.push_sample, ["PSY_" + myText])  # stimulus onset
 outlet.push_sample(["Experiment_End"])   # experiment completion
 ```
 
@@ -174,10 +174,12 @@ Before running from Neurocube:
 - Confirm the file has a callable `main()` function.
 - Confirm the module name uses underscores, not hyphens.
 - Confirm `_winSize` is `[1920, 1080]`.
-- Confirm all present light-sensor components use `120x120` and
+- Confirm all present light-sensor components, including
+    `white_light_sensor_ready`, use `120x120` and
     `pos=[960 - 60, -540 + 60]` through `stim_light_sensor_size`.
 - Confirm the LSL stream is named `PsychoPy_Markers`.
-- Confirm stimulus onset uses `win.callOnFlip(...)`.
+- Confirm stimulus onset uses `win.callOnFlip(...)` and sends `PSY_` plus the
+    stimulus letter.
 - Confirm `Experiment_End` is sent after the final block.
 - Confirm no trial keyboard response was invented when the Builder export has no
     trial response component.
