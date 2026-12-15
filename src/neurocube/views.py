@@ -218,9 +218,7 @@ class DevicePanel:
         ]
         self.recorder = view_elements.LabRecorderWidget()
         self.experiments = {
-            "ERP-CORE Active P3B Oddball Paradigm": "erp_core",
-            "ERP-CORE with Stimulus Sensor": "erp_core_with_stim",
-            "Neurocube ERP-CORE": "neurocube_erp_core",
+            "Neurocube ERP-CORE Active P3B Oddball Paradigm": "neurocube_erp_core",
             "Neurocube Calibration": "neurocube_calibration",
         }
         self.experiment = view_elements.ExperimentBlock(self.experiments)
@@ -292,7 +290,7 @@ class PsychoPyTab:
             # First Section
             with dpg.child_window(border=False, height=80):
                 dpg.add_text(
-                    "ERP-CORE Active P3B Oddball Paradigm",
+                    "Neurocube ERP-CORE Active P3B Oddball Paradigm",
                     tag="psychopy_experiment_name",
                 )
                 dpg.bind_item_font("psychopy_experiment_name", "dynamic_font_24")
