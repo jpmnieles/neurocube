@@ -345,9 +345,9 @@ class EEGPlot:
             # Spacer
             dpg.add_spacer(height=1)
 
-            # Plotting All 8 Channels
+            # Plotting All 16 Channels
             with dpg.child_window(border=False, tag="eeg_plots_parent", height=-45, no_scrollbar=True):
-                for i in range(1,9):
+                for i in range(1,17):
                     self.eeg_ch_plot.build(channel_num=i,height=100)
 
             # Plotting just the Axis
@@ -360,14 +360,14 @@ class EEGPlot:
     def vert_scale_callback(self, sender, app_data, user_data):
         VERT_SCALE = self.combo2vertscale_dict[app_data]
         if VERT_SCALE:
-            for channel_num in range(1,9):
+            for channel_num in range(1,17):
                 dpg.set_axis_limits(f"eeg_ch{channel_num}_y_axis",-VERT_SCALE,VERT_SCALE)
                 dpg.configure_item(f"eeg_ch{channel_num}_max_y_axis", label=f"{VERT_SCALE}")
                 dpg.configure_item(f"eeg_ch{channel_num}_min_y_axis", label=f"{-VERT_SCALE}")
 
     def time_window_callback(self, sender, app_data, user_data):
         WINDOW_TIME = self.combo2twindow_dict[app_data]
-        for channel_num in range(1,9):
+        for channel_num in range(1,17):
             dpg.set_axis_limits(f"eeg_ch{channel_num}_x_axis", -WINDOW_TIME  , 0)
         dpg.set_axis_limits("eeg_static_x_axis", -WINDOW_TIME, 0)
 

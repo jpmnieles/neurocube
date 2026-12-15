@@ -14,7 +14,7 @@ from mne_lsl.lsl import StreamInfo, StreamInlet, StreamOutlet, resolve_streams
 
 # --- Configuration ---
 SERIAL_PORT = "/dev/ttyUSB0"  # Update for your OS (e.g., "COM3" on Windows, "/dev/cu.usbserial-*" on macOS)
-BOARD_ID = BoardIds.CYTON_BOARD.value
+BOARD_ID = BoardIds.CYTON_DAISY_BOARD.value
 WINDOW_SECONDS = 5
 EEG_OFFSET_UV = 200.0  # Vertical spacing between EEG channels (in microvolts)
 

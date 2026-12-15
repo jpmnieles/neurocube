@@ -167,7 +167,7 @@ class UiPresenter:
                 # print(f'[GUI Display] RELATIVE TIMESTAMP {rel_timestamps[-1]}')
                 
                 # Process only channel which are enabled
-                for channel_num in range(1,9):
+                for channel_num in range(1,17):
                     if dpg.get_value(f"en_eeg_ch{channel_num}"):
                         dpg.set_value(f"eeg_ch{channel_num}_series", [rel_timestamps_list, data[channel_num-1].tolist()])
 
@@ -682,7 +682,7 @@ class UiPresenter:
         if dpg.does_item_exist(f"{channel_type}_plots_parent") and dpg.get_item_configuration(f"{channel_type}_plots_parent")['show']:
             eeg_group_plot_height = dpg.get_item_rect_size(f"{channel_type}_plots_parent")[1]
 
-            visible_ch = [i for i in range(1, 9) if dpg.get_value(f"en_{channel_type}_ch{i}")]
+            visible_ch = [i for i in range(1, 17) if dpg.get_value(f"en_{channel_type}_ch{i}")]
             num_visible_ch = len(visible_ch)
 
             if eeg_group_plot_height > 20 and num_visible_ch > 0:

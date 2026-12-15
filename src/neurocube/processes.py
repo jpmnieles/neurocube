@@ -67,7 +67,7 @@ def eeg_process(cmd_queue: mp.Queue, status_queue: mp.Queue, is_demo):
     try:
         # Brainflow Initialization
         if not is_demo: 
-            BOARD_ID = BoardIds.CYTON_BOARD.value
+            BOARD_ID = BoardIds.CYTON_DAISY_BOARD.value
             SAMPLING_RATE = BoardShim.get_sampling_rate(BOARD_ID)
             EEG_CHANNELS = BoardShim.get_eeg_channels(BOARD_ID)
             NUM_EEG_CH = len(EEG_CHANNELS)
@@ -75,7 +75,7 @@ def eeg_process(cmd_queue: mp.Queue, status_queue: mp.Queue, is_demo):
         else:
             BOARD_ID = BoardIds.SYNTHETIC_BOARD.value
             SAMPLING_RATE = BoardShim.get_sampling_rate(BOARD_ID)
-            EEG_CHANNELS = BoardShim.get_eeg_channels(BOARD_ID)[:8]
+            EEG_CHANNELS = BoardShim.get_eeg_channels(BOARD_ID)
             NUM_EEG_CH = len(EEG_CHANNELS)
                                             
         # Initialization

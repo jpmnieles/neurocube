@@ -241,7 +241,7 @@ class ModelManager:
             # MNE-LSL Initialization
             inlet_stream = StreamLSL(bufsize=20,            # 25 secs 
                                      name=LSL_STREAM_NAME)  # Non-blocking operation
-            sampling_rate = 250  # Change to 125 Hz when EEG is 16 channels
+            sampling_rate = 125  # Change to 125 Hz when EEG is 16 channels
             POLLING_TIME = 1.0/(2.0*sampling_rate)
             
             while True:
